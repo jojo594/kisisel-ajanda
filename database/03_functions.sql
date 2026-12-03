@@ -171,6 +171,7 @@ $$;
 
 -- Kullanıcının görebildiği kayıtlarda arama.
 -- p_query: başlık, açıklama, etiket, alt adım ve özel alan değerlerinde (ILIKE) aranır.
+-- Türkçe harf kuralı (I↔ı, İ↔i) için karşılaştırma "tr-TR-x-icu" harmanlamasıyla yapılır.
 -- Diğer parametreler isteğe bağlı filtrelerdir (NULL = filtre yok).
 -- matched_in: kelimenin nerede bulunduğu (arayüzde gösterilir).
 CREATE OR REPLACE FUNCTION fn_search_items(
@@ -222,22 +223,22 @@ AS $$
                v.color AS c_color,
                CASE
                  WHEN p.pat IS NULL                 THEN NULL
-                 WHEN i.title ILIKE p.pat           THEN 'başlık'
-                 WHEN i.description ILIKE p.pat     THEN 'açıklama'
+                 WHEN i.title ILIKE (p.pat COLLATE "tr-TR-x-icu")           THEN 'başlık'
+                 WHEN i.description ILIKE (p.pat COLLATE "tr-TR-x-icu")     THEN 'açıklama'
                  WHEN EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.tag_id = it.tag_id
-                              WHERE it.item_id = i.item_id AND t.name ILIKE p.pat)
+                              WHERE it.item_id = i.item_id AND t.name ILIKE (p.pat COLLATE "tr-TR-x-icu"))
                                                     THEN 'etiket'
                  WHEN EXISTS (SELECT 1 FROM checklist_items ci
-                              WHERE ci.item_id = i.item_id AND ci.content ILIKE p.pat)
+                              WHERE ci.item_id = i.item_id AND ci.content ILIKE (p.pat COLLATE "tr-TR-x-icu"))
                                                     THEN 'alt adım'
                  WHEN EXISTS (SELECT 1 FROM item_field_values fv
                               LEFT JOIN select_options so
                                      ON so.field_id = fv.field_id AND so.option_no = fv.option_no
                               WHERE fv.item_id = i.item_id
-                                AND (   fv.value_text ILIKE p.pat
-                                     OR fv.value_number::text ILIKE p.pat
-                                     OR to_char(fv.value_date, 'DD.MM.YYYY') ILIKE p.pat
-                                     OR so.label ILIKE p.pat))
+                                AND (   fv.value_text ILIKE (p.pat COLLATE "tr-TR-x-icu")
+                                     OR fv.value_number::text ILIKE (p.pat COLLATE "tr-TR-x-icu")
+                                     OR to_char(fv.value_date, 'DD.MM.YYYY') ILIKE (p.pat COLLATE "tr-TR-x-icu")
+                                     OR so.label ILIKE (p.pat COLLATE "tr-TR-x-icu")))
                                                     THEN 'özel alan'
                END AS matched_in
         FROM items i
@@ -292,8 +293,8 @@ AS $$
            count(*) FILTER (WHERE i.status = 'done')::int,
            count(*) FILTER (WHERE i.status IN ('todo', 'in_progress') AND i.due_at < now())::int,
            count(*) FILTER (WHERE i.status IN ('todo', 'in_progress')
-                              AND i.due_at >= date_trunc('day', now())
-                              AND i.due_at <  date_trunc('day', now()) + INTERVAL '1 day')::int,
+                              AND i.due_at >= date_trunc('day', now(), 'Europe/Istanbul')
+                              AND i.due_at <  date_trunc('day', now(), 'Europe/Istanbul') + INTERVAL '1 day')::int,
            count(*) FILTER (WHERE i.status IN ('todo', 'in_progress')
                               AND i.due_at >= now()
                               AND i.due_at <  now() + INTERVAL '7 days')::int,

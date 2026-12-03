@@ -49,6 +49,33 @@ export async function call<T = Record<string, unknown>>(
 }
 
 /**
+ * Birden çok procedure çağrısını tek transaction içinde çalıştırır:
+ * hepsi başarılıysa COMMIT, herhangi biri hata verirse ROLLBACK (yarım kayıt kalmaz).
+ *   await transaction(async (tx) => { await tx.call("CALL sp_a(...)", [...]); ... });
+ */
+export async function transaction<R>(
+  fn: (tx: { call: <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T> }) => Promise<R>,
+): Promise<R> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn({
+      call: async <T,>(text: string, params: unknown[] = []) => {
+        const res = await client.query(text, params);
+        return (res.rows[0] ?? {}) as T;
+      },
+    });
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * Veritabanı hatasını kullanıcıya gösterilecek Türkçe mesaja çevirir.
  * Procedure'lar RAISE EXCEPTION ile zaten Türkçe mesaj üretiyor (P0001 / 42501 / 23514).
  */
