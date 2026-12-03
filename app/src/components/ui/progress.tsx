@@ -12,6 +12,8 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       value={value}
+      // Sunucu ve tarayıcı aynı metni üretsin (Intl yerel ayarı farkı → hydration uyarısı)
+      locale="tr-TR"
       data-slot="progress"
       className={cn("flex flex-wrap gap-3", className)}
       {...props}

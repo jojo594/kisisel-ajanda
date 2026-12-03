@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarDays, LayoutDashboard, LogOut, Plus, Search, Shield, Tags, User } from "lucide-react";
+import { CalendarCheck, CalendarDays, Eye, LayoutDashboard, LogOut, Pencil, Plus, Search, Shield, Tags, User } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { query } from "@/lib/db";
 import type { CurrentUser } from "@/lib/auth";
@@ -6,6 +6,7 @@ import { ROLE_LABELS, type CollectionSummary } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { MobileNav } from "./mobile-nav";
 import { NavLink } from "./nav-link";
 
 export async function AppSidebar({ user }: { user: CurrentUser }) {
@@ -14,10 +15,10 @@ export async function AppSidebar({ user }: { user: CurrentUser }) {
   const own = collections.filter((c) => c.my_permission === "owner");
   const shared = collections.filter((c) => c.my_permission !== "owner");
 
-  return (
-    <aside className="flex w-64 shrink-0 flex-col border-r bg-muted/30">
+  const content = (
+    <>
       <div className="flex items-center gap-2 px-4 py-4 font-semibold">
-        <CalendarCheck className="size-5" />
+        <CalendarCheck className="size-5 text-primary" />
         Kişisel Ajanda
       </div>
 
@@ -73,7 +74,11 @@ export async function AppSidebar({ user }: { user: CurrentUser }) {
               <NavLink key={c.collection_id} href={`/koleksiyon/${c.collection_id}`}>
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <span className="flex-1 truncate">{c.name}</span>
-                <span className="text-xs">{c.my_permission === "write" ? "✎" : "👁"}</span>
+                {c.my_permission === "write" ? (
+                  <Pencil className="size-3.5" aria-label="Düzenleyebilirsin" />
+                ) : (
+                  <Eye className="size-3.5" aria-label="Sadece okuma" />
+                )}
               </NavLink>
             ))}
           </div>
@@ -92,11 +97,18 @@ export async function AppSidebar({ user }: { user: CurrentUser }) {
           </span>
         </NavLink>
         <form action={logoutAction}>
-          <Button type="submit" variant="ghost" size="icon" title="Çıkış yap">
+          <Button type="submit" variant="ghost" size="icon" title="Çıkış yap" aria-label="Çıkış yap">
             <LogOut className="size-4" />
           </Button>
         </form>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex">{content}</aside>
+      <MobileNav>{content}</MobileNav>
+    </>
   );
 }
