@@ -107,7 +107,7 @@ export async function AppSidebar({ user }: { user: CurrentUser }) {
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex">{content}</aside>
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/60 bg-sidebar backdrop-blur-xl md:flex">{content}</aside>
       <MobileNav>{content}</MobileNav>
     </>
   );

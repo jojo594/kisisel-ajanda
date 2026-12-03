@@ -72,7 +72,7 @@ export default async function DashboardPage() {
       {stats && <StatCards stats={stats} />}
 
       {reminders.length > 0 && (
-        <Card className="ring-amber-300 dark:ring-amber-800">
+        <Card className="bg-amber-50/50 ring-amber-200/70 dark:ring-amber-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BellRing className="size-4 text-amber-600" /> Hatırlatıcılar

@@ -37,7 +37,7 @@ function StatCard({
       className={cn(
         "h-full transition-colors",
         href && "hover:bg-muted/50",
-        danger && "bg-red-50 ring-red-200 dark:bg-red-950/40 dark:ring-red-900",
+        danger && "bg-red-50/60 ring-red-200/80 dark:bg-red-950/40 dark:ring-red-900",
       )}
     >
       <CardContent className="flex items-start justify-between gap-2">

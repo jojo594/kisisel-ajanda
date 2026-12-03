@@ -14,7 +14,7 @@ export function MobileNav({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-white/60 bg-white/55 px-3 backdrop-blur-xl md:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Menüyü aç" />}>
           <Menu className="size-5" />
