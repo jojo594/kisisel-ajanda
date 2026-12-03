@@ -1,0 +1,34 @@
+# =====================================================================
+# Kişisel Ajanda — PostgreSQL 17 (Docker)
+#
+# Başlat:     docker compose up -d
+# Kur/Sıfırla: cd database && PGPASSWORD=postgres PGPORT=5432 ./run_all.sh
+# Test:       PGPASSWORD=postgres /Library/PostgreSQL/17/bin/psql -h localhost -p 5432 \
+#               -U postgres -d ajanda -f database/tests/test_rules.sql
+# Durdur:     docker compose down          (veri volume'da kalır)
+# Tamamen sil: docker compose down -v      (volume dahil, veri gider)
+#
+# Uygulama:   DATABASE_URL=postgres://ajanda_app:ajanda_app_dev@localhost:5432/ajanda
+# Not: Şema konteyner tarafından değil, run_all.sh ile kurulur (SQL dosyaları tek kaynak).
+# =====================================================================
+services:
+  db:
+    image: postgres:17
+    container_name: ajanda-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ajanda
+    ports:
+      - "5432:5432"
+    volumes:
+      - ajanda_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ajanda"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  ajanda_pgdata:
