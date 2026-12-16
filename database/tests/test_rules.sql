@@ -54,6 +54,16 @@ BEGIN
     PERFORM pg_temp.expect_error($q$CALL sp_register_user('a@b.co', 'kisa', 'X', NULL)$q$, '%en az 8%');
     RAISE NOTICE '✓ kayıt / şifre hash';
 
+    ---------------------------------------------------------------- tema
+    ASSERT (SELECT theme FROM users WHERE user_id = v_uid) = 'ocean', 'varsayılan tema ocean olmalı';
+    CALL sp_set_theme(v_uid, 'coffee');
+    ASSERT (SELECT theme FROM users WHERE user_id = v_uid) = 'coffee', 'tema değişmeli';
+    ASSERT (SELECT theme FROM fn_session_user(v_token)) = (SELECT theme FROM users WHERE user_id = 2), 'oturum temayı döndürmeli, başkası etkilenmemeli';
+    ASSERT EXISTS (SELECT 1 FROM activity_log WHERE table_name = 'users' AND record_id = v_uid::text
+                   AND user_id = v_uid AND details -> 'theme' = '["ocean", "coffee"]'), 'tema değişikliği günlüğe yazılmalı';
+    PERFORM pg_temp.expect_error(format('CALL sp_set_theme(%s, %L)', v_uid, 'neon'), '%Geçersiz tema%');
+    RAISE NOTICE '✓ tema seçimi';
+
     ---------------------------------------------------------------- koleksiyon + alanlar
     CALL sp_create_collection(v_uid, 'Kitaplar', 'Okuma listem', '#EF4444', v_cid);
     CALL sp_add_field(v_uid, v_cid, 'Sayfa', 'number', false, NULL, v_fid);

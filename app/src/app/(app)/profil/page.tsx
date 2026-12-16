@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarDays, CheckCircle2, FolderOpen, History, KeyRound, ListTodo, Share2, ShieldCheck, Tags, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, FolderOpen, History, KeyRound, ListTodo, Palette, Share2, ShieldCheck, Tags, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { query, queryOne } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { PasswordForm } from "@/components/profile/password-form";
+import { ThemePicker } from "@/components/profile/theme-picker";
 import { ROLE_DESCRIPTIONS } from "@/components/profile/role-info";
 import { ACTION_CLASS, ACTION_LABELS, TABLE_LABELS, recordTitle } from "@/components/admin/activity-format";
 
@@ -100,6 +101,19 @@ export default async function ProfilePage() {
         </CardContent>
       </Card>
 
+      <Card id="tema">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Palette className="size-4" />
+            Tema
+          </CardTitle>
+          <CardDescription>Seçiminiz hesabınıza kaydedilir, her cihazda aynı görünür (sp_set_theme).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ThemePicker current={user.theme} />
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -114,7 +128,7 @@ export default async function ProfilePage() {
             <ul className="space-y-1.5">
               {role.can.map((c) => (
                 <li key={c} className="flex gap-2 text-sm">
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-600" />
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-400" />
                   {c}
                 </li>
               ))}

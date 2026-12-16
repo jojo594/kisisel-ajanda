@@ -78,7 +78,7 @@ GRANT SELECT ON
 TO ajanda_readonly;
 
 -- users: kolon bazında yetki → password_hash okunamaz
-GRANT SELECT (user_id, role_id, email, full_name, created_at) ON users TO ajanda_readonly;
+GRANT SELECT (user_id, role_id, email, full_name, created_at, theme) ON users TO ajanda_readonly;
 
 -- sessions: hiç yetki yok (token'lar giriş anahtarıdır)
 

@@ -18,9 +18,9 @@ export const ACTION_LABELS: Record<string, string> = {
 };
 
 export const ACTION_CLASS: Record<string, string> = {
-  INSERT: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
-  UPDATE: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-  DELETE: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
+  INSERT: "bg-emerald-400/15 text-emerald-200",
+  UPDATE: "bg-sky-400/15 text-sky-200",
+  DELETE: "bg-red-400/15 text-red-200",
 };
 
 // Kayıt "başlığı" olarak gösterilecek kolonlar (öncelik sırasıyla)

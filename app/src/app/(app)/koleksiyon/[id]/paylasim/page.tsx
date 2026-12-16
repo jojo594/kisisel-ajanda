@@ -145,7 +145,7 @@ async function OwnerView({ collectionId }: { collectionId: number }) {
                     <TableCell>
                       <SharePermissionSelect collectionId={collectionId} email={s.email} permission={s.permission} />
                       {s.role_name === "viewer" && s.permission === "write" && (
-                        <p className="mt-1 max-w-48 text-xs whitespace-normal text-amber-600">
+                        <p className="mt-1 max-w-48 text-xs whitespace-normal text-amber-300">
                           İzleyici rolünde olduğu için yine de yazamaz.
                         </p>
                       )}

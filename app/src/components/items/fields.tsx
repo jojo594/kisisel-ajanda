@@ -9,7 +9,7 @@ import { NativeSelect } from "./native-select";
 export function FieldValueDisplay({ field, value }: { field: FieldDef; value?: FieldValue }) {
   if (field.field_type === "checkbox") {
     return value?.value_bool ? (
-      <Check className="size-4 text-green-600" aria-label="Evet" />
+      <Check className="size-4 text-emerald-300" aria-label="Evet" />
     ) : (
       <Minus className="size-4 text-muted-foreground/50" aria-label="Hayır" />
     );

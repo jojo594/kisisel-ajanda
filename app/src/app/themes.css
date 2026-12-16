@@ -1,0 +1,594 @@
+/* =====================================================================
+   Arayüz temaları. Kullanıcının seçimi users.theme kolonunda durur ve
+   <html data-theme="…"> olarak basılır. Koyu temalarda class="dark" da eklenir
+   (lib/themes.ts → scheme).
+
+   Yeni tema eklemek için:
+     1) burada yeni bir [data-theme="…"] bloğu
+     2) src/lib/themes.ts listesi
+     3) src/components/layout/theme-backdrop.tsx + backdrops/ arka plan çizimi
+     4) ck_users_theme kısıtı (database/01_ddl_tables.sql)
+
+   --primary      : ikon, link, ilerleme çubuğu
+   --primary-fill : dolu butonlar (üstündeki yazı: --primary-fill-foreground)
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+}
+
+/* Temaların isterse değiştirdiği ortak değerler */
+:root,
+[data-theme] {
+  --nav-radius: 999px;
+  --backdrop-opacity: 0.25;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 40px -18px rgb(0 0 0 / 0.7);
+}
+
+/* Okyanus: lacivert su, parlak mavi */
+:root,
+[data-theme="ocean"] {
+  --page-bg: radial-gradient(60rem 36rem at 70% -12%, rgb(30 125 200 / 0.42), transparent 65%),
+    radial-gradient(46rem 34rem at 0% 45%, rgb(12 80 140 / 0.35), transparent 65%),
+    linear-gradient(180deg, #04244a 0%, #031633 50%, #010817 100%);
+  --heading: #e8f2fc;
+  --heading-font: var(--font-montserrat);
+  --radius: 0.85rem;
+  --background: #020b1f;
+  --foreground: #e8f2fc;
+  --card: rgb(24 68 108 / 0.5);
+  --card-foreground: #e8f2fc;
+  --popover: #0b2746;
+  --popover-foreground: #e8f2fc;
+  --primary: #38a9ff;
+  --primary-foreground: #00122b;
+  --primary-fill: #0a70d8;
+  --primary-fill-end: #087a9c;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(160 210 255 / 0.16);
+  --secondary-foreground: #e8f2fc;
+  --muted: rgb(160 210 255 / 0.11);
+  --muted-foreground: #a3bfda;
+  --accent: color-mix(in srgb, #38a9ff 20%, transparent);
+  --accent-foreground: #bfe2ff;
+  --destructive: #ff8589;
+  --border: rgb(160 210 255 / 0.16);
+  --input: rgb(160 210 255 / 0.3);
+  --ring: #38a9ff;
+  --chart-1: #38a9ff;
+  --chart-2: #3fd0d4;
+  --chart-3: #5fd3a0;
+  --chart-4: #f2bd6b;
+  --chart-5: #eea7c4;
+  --sidebar: rgb(4 22 48 / 0.6);
+  --sidebar-foreground: #e8f2fc;
+  --sidebar-primary: #38a9ff;
+  --sidebar-primary-foreground: #00122b;
+  --sidebar-accent: color-mix(in srgb, #38a9ff 20%, transparent);
+  --sidebar-accent-foreground: #bfe2ff;
+  --sidebar-border: rgb(160 210 255 / 0.14);
+  --sidebar-ring: #38a9ff;
+}
+
+/* Kahve: koyu kavrulmuş zemin, bakır başlık, su yeşili buton */
+[data-theme="coffee"] {
+  --page-bg: radial-gradient(52rem 34rem at 88% -8%, rgb(176 112 64 / 0.34), transparent 65%),
+    radial-gradient(44rem 34rem at 5% 70%, rgb(110 72 54 / 0.4), transparent 65%),
+    linear-gradient(180deg, #402c25 0%, #35241e 55%, #261814 100%);
+  --heading: #e6b88c;
+  --heading-font: var(--font-montserrat);
+  --radius: 1.1rem;
+  --background: #2a1c17;
+  --foreground: #f5e9d8;
+  --card: rgb(116 88 74 / 0.42);
+  --card-foreground: #f5e9d8;
+  --popover: #46322a;
+  --popover-foreground: #f5e9d8;
+  --primary: #8fcabf;
+  --primary-foreground: #1f1410;
+  --primary-fill: #7fb8ad;
+  --primary-fill-end: #a5cfc0;
+  --primary-fill-foreground: #1f1410;
+  --secondary: rgb(235 210 185 / 0.16);
+  --secondary-foreground: #f5e9d8;
+  --muted: rgb(235 210 185 / 0.11);
+  --muted-foreground: #cdb5a0;
+  --accent: color-mix(in srgb, #8fcabf 20%, transparent);
+  --accent-foreground: #c9ebe3;
+  --destructive: #ff9a8c;
+  --border: rgb(235 210 185 / 0.16);
+  --input: rgb(235 210 185 / 0.3);
+  --ring: #8fcabf;
+  --chart-1: #8fcabf;
+  --chart-2: #d9a37a;
+  --chart-3: #e9cf9f;
+  --chart-4: #b98563;
+  --chart-5: #c7d8a0;
+  --sidebar: rgb(38 25 20 / 0.62);
+  --sidebar-foreground: #f5e9d8;
+  --sidebar-primary: #8fcabf;
+  --sidebar-primary-foreground: #1f1410;
+  --sidebar-accent: color-mix(in srgb, #8fcabf 20%, transparent);
+  --sidebar-accent-foreground: #c9ebe3;
+  --sidebar-border: rgb(235 210 185 / 0.14);
+  --sidebar-ring: #8fcabf;
+}
+
+/* Doğa: gün batımı göğü, yeşil tepeler, sarıdan yeşile buton */
+[data-theme="nature"] {
+  --page-bg: radial-gradient(60rem 26rem at 72% 34%, rgb(226 170 98 / 0.3), transparent 68%),
+    linear-gradient(180deg, #24424f 0%, #3a4a46 38%, #26381f 68%, #121f0d 100%);
+  --heading: #f7f8ee;
+  --heading-font: var(--font-poppins);
+  --radius: 1rem;
+  --background: #14210f;
+  --foreground: #f3f6ea;
+  --card: rgb(24 40 26 / 0.55);
+  --card-foreground: #f3f6ea;
+  --popover: #22351f;
+  --popover-foreground: #f3f6ea;
+  --primary: #b9d64c;
+  --primary-foreground: #14210a;
+  --primary-fill: #b7c334;
+  --primary-fill-end: #35ad6c;
+  --primary-fill-foreground: #10200a;
+  --secondary: rgb(225 240 205 / 0.16);
+  --secondary-foreground: #f3f6ea;
+  --muted: rgb(225 240 205 / 0.11);
+  --muted-foreground: #c0ccb0;
+  --accent: color-mix(in srgb, #b9d64c 20%, transparent);
+  --accent-foreground: #e2f0ac;
+  --destructive: #ff9a8f;
+  --border: rgb(225 240 205 / 0.16);
+  --input: rgb(225 240 205 / 0.3);
+  --ring: #b9d64c;
+  --chart-1: #b9d64c;
+  --chart-2: #4cc088;
+  --chart-3: #f0c674;
+  --chart-4: #8fb8c4;
+  --chart-5: #e59c6a;
+  --sidebar: rgb(16 28 20 / 0.6);
+  --sidebar-foreground: #f3f6ea;
+  --sidebar-primary: #b9d64c;
+  --sidebar-primary-foreground: #14210a;
+  --sidebar-accent: color-mix(in srgb, #b9d64c 20%, transparent);
+  --sidebar-accent-foreground: #e2f0ac;
+  --sidebar-border: rgb(225 240 205 / 0.14);
+  --sidebar-ring: #b9d64c;
+}
+
+/* Siber Mavi: siyah zemin, camgöbeği HUD çerçeveleri */
+[data-theme="cyber"] {
+  --page-bg: radial-gradient(50rem 32rem at 75% 0%, rgb(16 150 170 / 0.22), transparent 65%),
+    linear-gradient(180deg, #03090c 0%, #010304 100%);
+  --heading: #7df6ff;
+  --heading-font: var(--font-chakra);
+  --radius: 0.15rem;
+  --background: #020608;
+  --foreground: #dffcff;
+  --card: rgb(4 30 37 / 0.62);
+  --card-foreground: #dffcff;
+  --popover: #06191f;
+  --popover-foreground: #dffcff;
+  --primary: #22e6f2;
+  --primary-foreground: #001518;
+  --primary-fill: #16d9e6;
+  --primary-fill-end: #22b6dd;
+  --primary-fill-foreground: #001518;
+  --secondary: rgb(90 230 240 / 0.16);
+  --secondary-foreground: #dffcff;
+  --muted: rgb(90 230 240 / 0.11);
+  --muted-foreground: #93c4ca;
+  --accent: color-mix(in srgb, #22e6f2 20%, transparent);
+  --accent-foreground: #b3f8fd;
+  --destructive: #ff7b86;
+  --border: rgb(90 230 240 / 0.18);
+  --input: rgb(90 230 240 / 0.32);
+  --ring: #22e6f2;
+  --chart-1: #22e6f2;
+  --chart-2: #3d9bff;
+  --chart-3: #5ff0b0;
+  --chart-4: #ffd166;
+  --chart-5: #ff6fae;
+  --sidebar: rgb(1 12 15 / 0.72);
+  --sidebar-foreground: #dffcff;
+  --sidebar-primary: #22e6f2;
+  --sidebar-primary-foreground: #001518;
+  --sidebar-accent: color-mix(in srgb, #22e6f2 20%, transparent);
+  --sidebar-accent-foreground: #b3f8fd;
+  --sidebar-border: rgb(90 230 240 / 0.16);
+  --sidebar-ring: #22e6f2;
+  --nav-radius: 0.15rem;
+}
+
+/* Kızıl Ağ: siyah zemin, kırmızı HUD çerçeveleri */
+[data-theme="crimson"] {
+  --page-bg: radial-gradient(52rem 34rem at 50% 40%, rgb(150 14 28 / 0.25), transparent 68%),
+    linear-gradient(180deg, #120305 0%, #060102 100%);
+  --heading: #ff9aa0;
+  --heading-font: var(--font-chakra);
+  --radius: 0.15rem;
+  --background: #0a0203;
+  --foreground: #ffe9ea;
+  --card: rgb(70 8 14 / 0.5);
+  --card-foreground: #ffe9ea;
+  --popover: #25060a;
+  --popover-foreground: #ffe9ea;
+  --primary: #ff5964;
+  --primary-foreground: #1d0205;
+  --primary-fill: #c81e30;
+  --primary-fill-end: #a01526;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(255 120 130 / 0.16);
+  --secondary-foreground: #ffe9ea;
+  --muted: rgb(255 120 130 / 0.11);
+  --muted-foreground: #dba9ad;
+  --accent: color-mix(in srgb, #ff5964 20%, transparent);
+  --accent-foreground: #ffc9cd;
+  --destructive: #ffa566;
+  --border: rgb(255 120 130 / 0.18);
+  --input: rgb(255 120 130 / 0.32);
+  --ring: #ff5964;
+  --chart-1: #ff5964;
+  --chart-2: #ff9d5c;
+  --chart-3: #ffd08a;
+  --chart-4: #d77aa0;
+  --chart-5: #b98a8a;
+  --sidebar: rgb(18 3 5 / 0.75);
+  --sidebar-foreground: #ffe9ea;
+  --sidebar-primary: #ff5964;
+  --sidebar-primary-foreground: #1d0205;
+  --sidebar-accent: color-mix(in srgb, #ff5964 20%, transparent);
+  --sidebar-accent-foreground: #ffc9cd;
+  --sidebar-border: rgb(255 120 130 / 0.16);
+  --sidebar-ring: #ff5964;
+  --nav-radius: 0.15rem;
+}
+
+/* Kozmik: mürekkep siyahı, kırık beyaz, tek kırmızı vurgu */
+[data-theme="cosmic"] {
+  --page-bg: radial-gradient(40rem 30rem at 90% 10%, rgb(120 24 26 / 0.2), transparent 70%),
+    linear-gradient(180deg, #161616 0%, #0c0c0c 100%);
+  --heading: #f3f3ef;
+  --heading-font: var(--font-archivo);
+  --radius: 0rem;
+  --background: #111111;
+  --foreground: #ededea;
+  --card: rgb(24 24 24 / 0.78);
+  --card-foreground: #ededea;
+  --popover: #1b1b1b;
+  --popover-foreground: #ededea;
+  --primary: #f5575a;
+  --primary-foreground: #160304;
+  --primary-fill: #cf3335;
+  --primary-fill-end: #b32a2c;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(235 235 228 / 0.16);
+  --secondary-foreground: #ededea;
+  --muted: rgb(235 235 228 / 0.11);
+  --muted-foreground: #acaca7;
+  --accent: color-mix(in srgb, #f5575a 20%, transparent);
+  --accent-foreground: #ffc9c9;
+  --destructive: #ff8f8f;
+  --border: rgb(235 235 228 / 0.18);
+  --input: rgb(235 235 228 / 0.32);
+  --ring: #f5575a;
+  --chart-1: #f5575a;
+  --chart-2: #ededea;
+  --chart-3: #a3a39e;
+  --chart-4: #e0a15a;
+  --chart-5: #7f9bb0;
+  --sidebar: rgb(14 14 14 / 0.8);
+  --sidebar-foreground: #ededea;
+  --sidebar-primary: #f5575a;
+  --sidebar-primary-foreground: #160304;
+  --sidebar-accent: color-mix(in srgb, #f5575a 20%, transparent);
+  --sidebar-accent-foreground: #ffc9c9;
+  --sidebar-border: rgb(235 235 228 / 0.16);
+  --sidebar-ring: #f5575a;
+  --nav-radius: 0rem;
+}
+
+/* Teşhis: gece mavisi, soğuk ışık, EKG çizgisi */
+[data-theme="clinic"] {
+  --page-bg: radial-gradient(48rem 36rem at 78% 8%, rgb(22 98 150 / 0.4), transparent 66%),
+    linear-gradient(180deg, #050d17 0%, #02060b 100%);
+  --heading: #f2f8fd;
+  --heading-font: var(--font-montserrat);
+  --radius: 0.35rem;
+  --background: #03080f;
+  --foreground: #eaf2f8;
+  --card: rgb(11 31 49 / 0.6);
+  --card-foreground: #eaf2f8;
+  --popover: #0a1a2a;
+  --popover-foreground: #eaf2f8;
+  --primary: #45abee;
+  --primary-foreground: #03101c;
+  --primary-fill: #1c74b8;
+  --primary-fill-end: #155f99;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(130 190 235 / 0.16);
+  --secondary-foreground: #eaf2f8;
+  --muted: rgb(130 190 235 / 0.11);
+  --muted-foreground: #9ab1c4;
+  --accent: color-mix(in srgb, #45abee 20%, transparent);
+  --accent-foreground: #c2e3fa;
+  --destructive: #ff8a8f;
+  --border: rgb(130 190 235 / 0.18);
+  --input: rgb(130 190 235 / 0.32);
+  --ring: #45abee;
+  --chart-1: #45abee;
+  --chart-2: #6fd0d8;
+  --chart-3: #86b6ff;
+  --chart-4: #e6b873;
+  --chart-5: #d58bb0;
+  --sidebar: rgb(3 11 20 / 0.75);
+  --sidebar-foreground: #eaf2f8;
+  --sidebar-primary: #45abee;
+  --sidebar-primary-foreground: #03101c;
+  --sidebar-accent: color-mix(in srgb, #45abee 20%, transparent);
+  --sidebar-accent-foreground: #c2e3fa;
+  --sidebar-border: rgb(130 190 235 / 0.16);
+  --sidebar-ring: #45abee;
+  --nav-radius: 0.35rem;
+}
+
+/* Neo: arduvaz ışık, kabarık yüzeyler, camgöbeği parıltı */
+[data-theme="tactile"] {
+  --page-bg: linear-gradient(122deg, #5d6b81 0%, #3a4658 28%, #1a212d 58%, #0c1017 100%);
+  --heading: #ffffff;
+  --heading-font: var(--font-geist-sans);
+  --radius: 1.15rem;
+  --background: #151b25;
+  --foreground: #f3f6fb;
+  --card: rgb(64 77 99 / 0.5);
+  --card-foreground: #f3f6fb;
+  --popover: #273142;
+  --popover-foreground: #f3f6fb;
+  --primary: #7fb0ff;
+  --primary-foreground: #06122b;
+  --primary-fill: #3567f0;
+  --primary-fill-end: #2c58d6;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(200 220 250 / 0.16);
+  --secondary-foreground: #f3f6fb;
+  --muted: rgb(200 220 250 / 0.11);
+  --muted-foreground: #bdc8d8;
+  --accent: color-mix(in srgb, #7fb0ff 20%, transparent);
+  --accent-foreground: #dbe8ff;
+  --destructive: #ff9aa0;
+  --border: rgb(200 220 250 / 0.18);
+  --input: rgb(200 220 250 / 0.32);
+  --ring: #7fb0ff;
+  --chart-1: #7fb0ff;
+  --chart-2: #4fe3ec;
+  --chart-3: #8fe0b4;
+  --chart-4: #f3c57a;
+  --chart-5: #e79ac0;
+  --sidebar: rgb(24 31 43 / 0.6);
+  --sidebar-foreground: #f3f6fb;
+  --sidebar-primary: #7fb0ff;
+  --sidebar-primary-foreground: #06122b;
+  --sidebar-accent: color-mix(in srgb, #7fb0ff 20%, transparent);
+  --sidebar-accent-foreground: #dbe8ff;
+  --sidebar-border: rgb(200 220 250 / 0.16);
+  --sidebar-ring: #7fb0ff;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset -1px -1px 0 rgb(79 227 236 / 0.4), 12px 20px 36px -16px rgb(0 0 0 / 0.85);
+}
+
+/* Ay Çölü: alacakaranlık, kum ve pembe ay */
+[data-theme="moon"] {
+  --page-bg: radial-gradient(60rem 22rem at 20% 40%, rgb(214 140 130 / 0.32), transparent 70%),
+    linear-gradient(180deg, #454861 0%, #6a5566 34%, #6b5150 52%, #3f322e 76%, #2a211f 100%);
+  --heading: #ffffff;
+  --heading-font: var(--font-outfit);
+  --radius: 1.5rem;
+  --background: #33292e;
+  --foreground: #fdf6f4;
+  --card: rgb(52 40 45 / 0.6);
+  --card-foreground: #fdf6f4;
+  --popover: #40343a;
+  --popover-foreground: #fdf6f4;
+  --primary: #f9cbe1;
+  --primary-foreground: #3a2130;
+  --primary-fill: #1d1a1d;
+  --primary-fill-end: #352c31;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(255 228 226 / 0.16);
+  --secondary-foreground: #fdf6f4;
+  --muted: rgb(255 228 226 / 0.11);
+  --muted-foreground: #eddedb;
+  --accent: color-mix(in srgb, #f9cbe1 20%, transparent);
+  --accent-foreground: #ffe3ef;
+  --destructive: #ffa8a2;
+  --border: rgb(255 228 226 / 0.18);
+  --input: rgb(255 228 226 / 0.32);
+  --ring: #f9cbe1;
+  --chart-1: #f9cbe1;
+  --chart-2: #c9b8d8;
+  --chart-3: #e3c09a;
+  --chart-4: #a8c3b4;
+  --chart-5: #d89a8f;
+  --sidebar: rgb(46 37 45 / 0.58);
+  --sidebar-foreground: #fdf6f4;
+  --sidebar-primary: #f9cbe1;
+  --sidebar-primary-foreground: #3a2130;
+  --sidebar-accent: color-mix(in srgb, #f9cbe1 20%, transparent);
+  --sidebar-accent-foreground: #ffe3ef;
+  --sidebar-border: rgb(255 228 226 / 0.16);
+  --sidebar-ring: #f9cbe1;
+}
+
+/* Fuji: minimalist sakura, krem-pembe sabah (açık tema) */
+[data-theme="fuji"] {
+  color-scheme: light;
+  --page-bg: linear-gradient(180deg, #feeae4 0%, #fdeee6 45%, #f8dcdf 78%, #f0d0d8 100%);
+  --heading: #8f2f50;
+  --heading-font: var(--font-quicksand);
+  --radius: 1.1rem;
+  --background: #fffaf7;
+  --foreground: #4a2c33;
+  --card: rgb(255 250 248 / 0.74);
+  --card-foreground: #4a2c33;
+  --popover: #fff7f4;
+  --popover-foreground: #4a2c33;
+  --primary: #b23a60;
+  --primary-foreground: #ffffff;
+  --primary-fill: #bb3f66;
+  --primary-fill-end: #a8345a;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(160 75 95 / 0.16);
+  --secondary-foreground: #4a2c33;
+  --muted: rgb(160 75 95 / 0.11);
+  --muted-foreground: #7c535b;
+  --accent: color-mix(in srgb, #b23a60 20%, transparent);
+  --accent-foreground: #8c2848;
+  --destructive: #b3261e;
+  --border: rgb(160 75 95 / 0.26);
+  --input: rgb(160 75 95 / 0.32);
+  --ring: #b23a60;
+  --chart-1: #b23a60;
+  --chart-2: #c98a5a;
+  --chart-3: #7a9a6a;
+  --chart-4: #8a78b0;
+  --chart-5: #d98aa4;
+  --sidebar: rgb(255 246 243 / 0.62);
+  --sidebar-foreground: #4a2c33;
+  --sidebar-primary: #b23a60;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in srgb, #b23a60 20%, transparent);
+  --sidebar-accent-foreground: #8c2848;
+  --sidebar-border: rgb(160 75 95 / 0.16);
+  --sidebar-ring: #b23a60;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 14px 34px -18px rgb(120 50 75 / 0.4);
+  --backdrop-opacity: 0.2;
+  /* Rozet ve uyarılarda kullanılan açık tonlar, açık zeminde okunacak koyulukta */
+  --color-slate-200: #334155;
+  --color-slate-300: #64748b;
+  --color-slate-400: #64748b;
+  --color-sky-200: #075985;
+  --color-sky-400: #0284c7;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-green-400: #15803d;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #a16207;
+  --color-amber-400: #f59e0b;
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+}
+
+/* Sakura Köprüsü: suluboya pembe ve lavanta (açık tema) */
+[data-theme="sakura"] {
+  color-scheme: light;
+  --page-bg: radial-gradient(40rem 28rem at 95% 5%, rgb(246 178 190 / 0.55), transparent 68%),
+    linear-gradient(180deg, #fbeeea 0%, #f6e3ea 45%, #e4d8ec 80%, #d8cde4 100%);
+  --heading: #8a2450;
+  --heading-font: var(--font-cormorant);
+  --radius: 0.7rem;
+  --background: #f9e9ea;
+  --foreground: #33283d;
+  --card: rgb(255 250 251 / 0.72);
+  --card-foreground: #33283d;
+  --popover: #fff8fa;
+  --popover-foreground: #33283d;
+  --primary: #7b4690;
+  --primary-foreground: #ffffff;
+  --primary-fill: #cf2f66;
+  --primary-fill-end: #8a4f9e;
+  --primary-fill-foreground: #ffffff;
+  --secondary: rgb(110 80 135 / 0.16);
+  --secondary-foreground: #33283d;
+  --muted: rgb(110 80 135 / 0.11);
+  --muted-foreground: #655470;
+  --accent: color-mix(in srgb, #7b4690 20%, transparent);
+  --accent-foreground: #5b2f6e;
+  --destructive: #b3261e;
+  --border: rgb(110 80 135 / 0.26);
+  --input: rgb(110 80 135 / 0.32);
+  --ring: #7b4690;
+  --chart-1: #7b4690;
+  --chart-2: #cf2f66;
+  --chart-3: #7386b5;
+  --chart-4: #b88a4a;
+  --chart-5: #5f9a86;
+  --sidebar: rgb(250 240 247 / 0.62);
+  --sidebar-foreground: #33283d;
+  --sidebar-primary: #7b4690;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in srgb, #7b4690 20%, transparent);
+  --sidebar-accent-foreground: #5b2f6e;
+  --sidebar-border: rgb(110 80 135 / 0.16);
+  --sidebar-ring: #7b4690;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 14px 34px -18px rgb(120 50 75 / 0.4);
+  --backdrop-opacity: 0.2;
+  /* Rozet ve uyarılarda kullanılan açık tonlar, açık zeminde okunacak koyulukta */
+  --color-slate-200: #334155;
+  --color-slate-300: #64748b;
+  --color-slate-400: #64748b;
+  --color-sky-200: #075985;
+  --color-sky-400: #0284c7;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-green-400: #15803d;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #a16207;
+  --color-amber-400: #f59e0b;
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+}
+
+/* ---------------------------------------------------------------------
+   Temaya özel ayrıntılar
+   --------------------------------------------------------------------- */
+
+/* HUD çerçevesi: kesik köşeler + SVG kenarlık (kendi çizimimiz) */
+[data-theme="cyber"] {
+  --hud-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%2322e6f2' stroke-width='2'%3E%3Cpath d='M1 21 21 1H95L119 25V99L99 119H1Z'/%3E%3C/g%3E%3Cg fill='%2322e6f2'%3E%3Cpath d='M102 0H120V18ZM24 0H40V5H19ZM0 84H5V115H36L40 120H0ZM115 84H120V98L115 103ZM84 115h5l-4 5h-5ZM93 115h5l-4 5h-5Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme="crimson"] {
+  --hud-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23e0303f' stroke-width='2'%3E%3Cpath d='M1 21 21 1H95L119 25V99L99 119H1Z'/%3E%3C/g%3E%3Cg fill='%23e0303f'%3E%3Cpath d='M102 0H120V18ZM24 0H40V5H19ZM0 84H5V115H36L40 120H0ZM115 84H120V98L115 103ZM84 115h5l-4 5h-5ZM93 115h5l-4 5h-5Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+:is([data-theme="cyber"], [data-theme="crimson"]) [data-slot="card"] {
+  position: relative;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+:is([data-theme="cyber"], [data-theme="crimson"]) [data-slot="card"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 27px solid transparent;
+  border-image: var(--hud-frame) 40 stretch;
+  pointer-events: none;
+}
+
+[data-theme="cosmic"] h1 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+[data-theme="cosmic"] [data-slot="card-description"] {
+  font-family: var(--font-geist-mono);
+  font-size: 0.75rem;
+}
+[data-theme="clinic"] h1 {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+[data-theme="moon"] h1 {
+  font-weight: 400;
+}
+/* Cormorant küçük punto görünür; başlıkları biraz büyüt */
+[data-theme="sakura"] .font-heading {
+  font-variant-numeric: lining-nums;
+}
+[data-theme="sakura"] [data-slot="card-title"]:not(.text-3xl) {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+[data-theme="sakura"] h1 {
+  font-size: 2.1rem;
+  font-weight: 700;
+}

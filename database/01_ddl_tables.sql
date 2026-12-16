@@ -32,13 +32,17 @@ CREATE TABLE users (
     password_hash  TEXT          NOT NULL,
     full_name      VARCHAR(100)  NOT NULL,
     created_at     TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    theme          VARCHAR(20)   NOT NULL DEFAULT 'ocean',   -- arayüz teması (kullanıcı seçer)
 
     CONSTRAINT pk_users            PRIMARY KEY (user_id),
     CONSTRAINT fk_users_role       FOREIGN KEY (role_id)
         REFERENCES roles (role_id) ON DELETE RESTRICT,   -- kullanılan rol silinemez
     CONSTRAINT uq_users_email      UNIQUE (email),
     CONSTRAINT ck_users_email      CHECK (email LIKE '%_@_%._%'),
-    CONSTRAINT ck_users_full_name  CHECK (btrim(full_name) <> '')
+    CONSTRAINT ck_users_full_name  CHECK (btrim(full_name) <> ''),
+    CONSTRAINT ck_users_theme      CHECK (theme IN (
+        'ocean', 'coffee', 'nature', 'cyber', 'crimson', 'cosmic',
+        'clinic', 'tactile', 'moon', 'fuji', 'sakura'))
 );
 
 -- R2: User 1..1 — 0..* Collection

@@ -71,6 +71,7 @@ Kısaltmalar: **PK** birincil anahtar · **FK** yabancı anahtar · **UQ** benze
 | password_hash | bcrypt ile hash'lenmiş şifre | TEXT | ✓ | pgcrypto `crypt()` ile üretilir | — | $2a$06$… |
 | full_name | Ad soyad | VARCHAR(100) | ✓ | CK boş metin olamaz | — | Görkem B. |
 | created_at | Kayıt zamanı | TIMESTAMPTZ | ✓ | — | now() | 2026-12-01 10:00+03 |
+| theme | Seçtiği arayüz teması | VARCHAR(20) | ✓ | CK ∈ {ocean, coffee, nature, cyber, crimson, cosmic, clinic, tactile, moon, fuji, sakura} | 'ocean' | coffee |
 
 ### collections
 | Öznitelik | Açıklama | Veri tipi | NN | Kısıtlar | Varsayılan | Örnek |

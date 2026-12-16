@@ -72,10 +72,10 @@ export default async function DashboardPage() {
       {stats && <StatCards stats={stats} />}
 
       {reminders.length > 0 && (
-        <Card className="bg-amber-50/50 ring-amber-200/70 dark:ring-amber-800">
+        <Card className="bg-linear-to-b from-amber-400/10 to-amber-400/10 ring-amber-300/30">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BellRing className="size-4 text-amber-600" /> Hatırlatıcılar
+              <BellRing className="size-4 text-amber-300" /> Hatırlatıcılar
             </CardTitle>
             <CardDescription>Zamanı gelmiş {reminders.length} hatırlatıcı</CardDescription>
           </CardHeader>
@@ -102,10 +102,10 @@ export default async function DashboardPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card id="gecikmis" className={overdue.length > 0 ? "ring-red-200 dark:ring-red-900" : undefined}>
+        <Card id="gecikmis" className={overdue.length > 0 ? "ring-red-400/35" : undefined}>
           <CardHeader className="border-b">
             <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className={overdue.length > 0 ? "size-4 text-red-500" : "size-4 text-muted-foreground"} />
+              <AlertTriangle className={overdue.length > 0 ? "size-4 text-red-400" : "size-4 text-muted-foreground"} />
               Gecikmiş
             </CardTitle>
             <CardDescription>Bitiş tarihi geçmiş açık işler</CardDescription>

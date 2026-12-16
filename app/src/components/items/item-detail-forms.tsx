@@ -162,7 +162,7 @@ export function ChecklistEditor({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <span
-              className={cn("block h-full rounded-full transition-all", done === shown.length ? "bg-green-500" : "bg-primary")}
+              className={cn("block h-full rounded-full transition-all", done === shown.length ? "bg-emerald-400" : "bg-primary")}
               style={{ width: `${(done / shown.length) * 100}%` }}
             />
           </span>

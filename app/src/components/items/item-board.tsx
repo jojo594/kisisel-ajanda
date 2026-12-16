@@ -7,8 +7,8 @@ import { StatusSelect } from "./status-select";
 
 const COLUMNS: { status: ItemStatus; accent: string }[] = [
   { status: "todo", accent: "bg-slate-400" },
-  { status: "in_progress", accent: "bg-blue-500" },
-  { status: "done", accent: "bg-green-500" },
+  { status: "in_progress", accent: "bg-sky-400" },
+  { status: "done", accent: "bg-emerald-400" },
 ];
 
 /** Pano (kanban) görünümü: duruma göre sütunlar; iptal edilenler altta katlanır */

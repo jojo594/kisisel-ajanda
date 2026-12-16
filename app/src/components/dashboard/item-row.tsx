@@ -65,7 +65,7 @@ export function ItemRowView({
           </Link>
           {item.due_at && (
             <span
-              className={cn("inline-flex items-center gap-1", overdue && "font-medium text-red-600 dark:text-red-400")}
+              className={cn("inline-flex items-center gap-1", overdue && "font-medium text-red-300")}
               title={formatDateTime(item.due_at)}
             >
               <CalendarClock className="size-3.5" />
@@ -76,7 +76,7 @@ export function ItemRowView({
             <span
               className={cn(
                 "inline-flex items-center gap-1",
-                item.checklist_done === item.checklist_total && "text-green-600 dark:text-green-400",
+                item.checklist_done === item.checklist_total && "text-emerald-300",
               )}
             >
               <ListChecks className="size-3.5" />

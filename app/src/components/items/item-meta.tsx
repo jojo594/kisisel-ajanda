@@ -8,7 +8,7 @@ export function DueDate({ due, status, className }: { due: Date | string | null;
   const late = isOverdue(due, status);
   return (
     <span
-      className={cn("inline-flex items-center gap-1 whitespace-nowrap", late && "font-medium text-red-600", className)}
+      className={cn("inline-flex items-center gap-1 whitespace-nowrap", late && "font-medium text-red-300", className)}
       title={late ? "Gecikti" : undefined}
     >
       <CalendarClock className="size-3.5" />
@@ -29,7 +29,7 @@ export function ChecklistProgress({ done, total }: { done: number; total: number
       </span>
       <span className="h-1.5 w-10 overflow-hidden rounded-full bg-muted">
         <span
-          className={cn("block h-full rounded-full", pct === 100 ? "bg-green-500" : "bg-primary")}
+          className={cn("block h-full rounded-full", pct === 100 ? "bg-emerald-400" : "bg-primary")}
           style={{ width: `${pct}%` }}
         />
       </span>

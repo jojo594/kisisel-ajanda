@@ -152,11 +152,12 @@ RETURNS TABLE (
     user_id    BIGINT,
     email      VARCHAR,
     full_name  VARCHAR,
-    role_name  VARCHAR
+    role_name  VARCHAR,
+    theme      VARCHAR
 )
 LANGUAGE sql STABLE
 AS $$
-    SELECT u.user_id, u.email, u.full_name, r.name
+    SELECT u.user_id, u.email, u.full_name, r.name, u.theme
     FROM sessions s
     JOIN users u ON u.user_id = s.user_id
     JOIN roles r ON r.role_id = u.role_id

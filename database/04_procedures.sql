@@ -71,6 +71,25 @@ EXCEPTION
 END;
 $$;
 
+-- Arayüz temasını seç. İzin verilen temalar ck_users_theme kısıtındadır;
+-- her rol (viewer dahil) kendi temasını değiştirebilir.
+CREATE OR REPLACE PROCEDURE sp_set_theme(
+    p_user_id  BIGINT,
+    p_theme    TEXT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM fn_set_actor(p_user_id);
+
+    UPDATE users SET theme = p_theme
+    WHERE user_id = p_user_id AND theme IS DISTINCT FROM p_theme;
+EXCEPTION
+    WHEN check_violation OR not_null_violation OR string_data_right_truncation THEN
+        RAISE EXCEPTION 'Geçersiz tema: %', p_theme;
+END;
+$$;
+
 -- Şifre değiştir: eski şifre doğrulanır, tüm oturumlar kapatılır
 CREATE OR REPLACE PROCEDURE sp_change_password(
     p_user_id       BIGINT,

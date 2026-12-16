@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { call, dbErrorMessage, queryOne } from "@/lib/db";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { getTheme, SESSION_COOKIE } from "@/lib/auth";
+import { THEME_COOKIE, THEME_COOKIE_OPTIONS } from "@/lib/themes";
 import type { ActionState } from "@/lib/types";
 
 type LoginRow = { token: string; expires_at: Date };
@@ -61,6 +62,8 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
 export async function logoutAction(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
+  // Giriş ekranı, çıkış yapan kullanıcının temasıyla açılsın
+  store.set(THEME_COOKIE, await getTheme(), THEME_COOKIE_OPTIONS);
   if (token) await call("CALL sp_logout($1)", [token]);
   store.delete(SESSION_COOKIE);
   redirect("/giris");

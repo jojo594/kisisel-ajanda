@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { ThemeBackdrop } from "@/components/layout/theme-backdrop";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -11,6 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         İçeriğe geç
       </a>
+      <ThemeBackdrop theme={user.theme} subtle />
       <AppSidebar user={user} />
       <main id="icerik" className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>

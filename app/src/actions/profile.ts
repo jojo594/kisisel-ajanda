@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { call, dbErrorMessage } from "@/lib/db";
 import { requireUser, SESSION_COOKIE } from "@/lib/auth";
+import { isTheme, THEME_COOKIE, THEME_COOKIE_OPTIONS } from "@/lib/themes";
 import type { ActionState } from "@/lib/types";
 
 /** Ad soyad + e-posta güncelle → sp_update_profile */
@@ -19,6 +20,21 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
   } catch (e) {
     return { error: dbErrorMessage(e) };
   }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Tema seç → sp_set_theme (users.theme) */
+export async function setThemeAction(theme: string): Promise<ActionState> {
+  const user = await requireUser();
+  if (!isTheme(theme)) return { error: "Geçersiz tema" };
+
+  try {
+    await call("CALL sp_set_theme($1, $2)", [user.user_id, theme]);
+  } catch (e) {
+    return { error: dbErrorMessage(e) };
+  }
+  (await cookies()).set(THEME_COOKIE, theme, THEME_COOKIE_OPTIONS);
   revalidatePath("/", "layout");
   return { ok: true };
 }

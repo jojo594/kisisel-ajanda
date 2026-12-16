@@ -9,7 +9,7 @@ PPK = kısmi anahtar (zayıf varlıkta sahibin PK'siyle birlikte PK olur).
 | Varlık | Öznitelikler |
 |---|---|
 | **Role** | role_id (PK), name (admin/editor/viewer, UNIQUE) |
-| **User** | user_id (PK), role_id (FK), email (UNIQUE), password_hash, full_name, created_at |
+| **User** | user_id (PK), role_id (FK), email (UNIQUE), password_hash, full_name, created_at, theme (ocean/coffee/nature/cyber/crimson/cosmic/clinic/tactile/moon/fuji/sakura) |
 | **Collection** | collection_id (PK), owner_id (FK→User), name, description, color, created_at — UNIQUE(owner_id, name) |
 | **FieldDefinition** | field_id (PK), collection_id (FK), name, field_type (text/number/date/checkbox/select), is_required, position |
 | **Item** | item_id (PK), collection_id (FK), created_by (FK→User, boş olabilir), title, description, status (todo/in_progress/done/cancelled), priority (low/medium/high), due_at, completed_at, created_at, updated_at |

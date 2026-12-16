@@ -37,18 +37,18 @@ function StatCard({
       className={cn(
         "h-full transition-colors",
         href && "hover:bg-muted/50",
-        danger && "bg-red-50/60 ring-red-200/80 dark:bg-red-950/40 dark:ring-red-900",
+        danger && "bg-linear-to-b from-red-400/12 to-red-400/12 ring-red-400/35",
       )}
     >
       <CardContent className="flex items-start justify-between gap-2">
         <div>
-          <p className={cn("text-sm text-muted-foreground", danger && "text-red-700 dark:text-red-300")}>{label}</p>
-          <p className={cn("mt-1 text-3xl font-semibold tabular-nums", danger && "text-red-600 dark:text-red-400")}>
+          <p className={cn("text-sm text-muted-foreground", danger && "text-red-200")}>{label}</p>
+          <p className={cn("mt-1 font-heading text-3xl font-bold tabular-nums", danger && "text-red-300")}>
             {value}
           </p>
           {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
         </div>
-        <Icon className={cn("size-5 text-muted-foreground", danger && "text-red-500")} />
+        <Icon className={cn("size-5 text-muted-foreground", danger && "text-red-300")} />
       </CardContent>
     </Card>
   );
@@ -81,7 +81,7 @@ export function StatCards({ stats }: { stats: DashboardStats }) {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Tamamlanma oranı</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums">%{formatNumber(rate)}</p>
+              <p className="mt-1 font-heading text-3xl font-bold tabular-nums">%{formatNumber(rate)}</p>
             </div>
             <TrendingUp className="size-5 text-muted-foreground" />
           </div>

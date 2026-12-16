@@ -15,7 +15,7 @@ export function Highlight({ text, query }: { text: string; query?: string | null
   while (idx !== -1) {
     if (idx > from) parts.push(text.slice(from, idx));
     parts.push(
-      <mark key={idx} className="rounded-sm bg-yellow-200/80 px-0.5 text-foreground dark:bg-yellow-500/40">
+      <mark key={idx} className="rounded-sm bg-yellow-400/35 px-0.5 text-foreground">
         {text.slice(idx, idx + lowerQ.length)}
       </mark>,
     );
