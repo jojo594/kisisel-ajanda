@@ -37,6 +37,7 @@ export default async function CollectionPage(props: PageProps<"/koleksiyon/[id]"
 
   const isOwner = collection.my_permission === "owner";
   const canWrite = user.role_name !== "viewer" && collection.my_permission !== "read";
+  const canManage = isOwner && user.role_name !== "viewer"; // izleyici, sahibi olsa da değiştiremez
   const board = view === "pano";
 
   return (
@@ -47,11 +48,11 @@ export default async function CollectionPage(props: PageProps<"/koleksiyon/[id]"
           <span className="mt-1.5 size-4 shrink-0 rounded-full" style={{ backgroundColor: collection.color }} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{collection.name}</h1>
+              <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere">{collection.name}</h1>
               <Badge variant={isOwner ? "secondary" : "outline"}>{PERMISSION_LABELS[collection.my_permission]}</Badge>
-              {!canWrite && !isOwner && <Badge variant="outline">Salt okunur</Badge>}
+              {!canWrite && <Badge variant="outline">Salt okunur</Badge>}
             </div>
-            {collection.description && <p className="mt-1 text-muted-foreground">{collection.description}</p>}
+            {collection.description && <p className="mt-1 text-muted-foreground wrap-anywhere">{collection.description}</p>}
             <p className="mt-1 text-sm text-muted-foreground">
               {!isOwner && <>Sahibi: {collection.owner_name} · </>}
               {collection.item_count} kayıt · {collection.open_count} açık · {collection.done_count} tamamlandı
@@ -59,7 +60,7 @@ export default async function CollectionPage(props: PageProps<"/koleksiyon/[id]"
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          {isOwner && (
+          {canManage && (
             <>
               <Link href={`/koleksiyon/${collectionId}/ayarlar`} className={buttonVariants({ variant: "outline" })}>
                 <Settings /> Ayarlar
@@ -107,7 +108,7 @@ export default async function CollectionPage(props: PageProps<"/koleksiyon/[id]"
         <ItemTable items={items} fields={fields} values={values} />
       )}
 
-      {isOwner && fields.length === 0 && (
+      {canManage && fields.length === 0 && (
         <p className="text-sm text-muted-foreground">
           İpucu: Bu koleksiyona özel alanlar (ör. “Ders”, “Mesafe (km)”) eklemek için{" "}
           <Link href={`/koleksiyon/${collectionId}/ayarlar`} className="text-foreground underline underline-offset-4">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { BellPlus, CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import {
   addChecklistLineAction,
@@ -22,8 +22,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/collections/confirm-dialog";
 import type { ChecklistLine, FieldDef, FieldValue, ItemDetail, ItemTag, Reminder } from "@/components/collections/data";
-import { formatDateTime, toDateTimeLocal } from "@/lib/format";
-import { PRIORITY_LABELS, STATUS_LABELS, STATUS_ORDER, type Priority } from "@/lib/types";
+import { DATETIME_LIMITS, formatDateTime, toDateTimeLocal } from "@/lib/format";
+import { PRIORITY_LABELS, STATUS_LABELS, STATUS_ORDER, type ItemStatus, type Priority } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FieldInput } from "./fields";
 import { NativeSelect } from "./native-select";
@@ -34,14 +34,33 @@ import { useFormAction } from "./use-form-action";
 // Temel bilgiler: başlık, açıklama, durum, öncelik, bitiş (sp_update_item)
 // ---------------------------------------------------------------------
 export function ItemEditForm({ item, canWrite }: { item: ItemDetail; canWrite: boolean }) {
+  const [dirty, setDirty] = useState(false);
   const { pending, onSubmit } = useFormAction(updateItemAction.bind(null, item.item_id), {
     success: "Kayıt güncellendi",
+    onError: () => setDirty(true),
   });
-  // key: durum trigger ile değişince (alt adım işaretleme) form yeni değerlerle yeniden kurulsun
+
+  // Kayıt başka yoldan değişince (alt adım trigger'ı, "Tamamla") form yeni değerlerle kurulur.
+  // Kaydedilmemiş yazı varsa form yerinde kalır, sadece durum güncellenir.
+  const version = `${item.status}-${new Date(item.updated_at).getTime()}`;
+  const [formKey, setFormKey] = useState(version);
+  if (!dirty && formKey !== version) setFormKey(version);
+
+  const [status, setStatus] = useState(item.status);
+  const [serverStatus, setServerStatus] = useState(item.status);
+  if (serverStatus !== item.status) {
+    setServerStatus(item.status);
+    setStatus(item.status);
+  }
+
   return (
     <form
-      key={`${item.status}-${new Date(item.updated_at).getTime()}`}
-      onSubmit={onSubmit}
+      key={formKey}
+      onChange={() => setDirty(true)}
+      onSubmit={(e) => {
+        setDirty(false);
+        onSubmit(e);
+      }}
       className="flex flex-col gap-4"
     >
       <fieldset disabled={!canWrite} className="contents">
@@ -56,7 +75,12 @@ export function ItemEditForm({ item, canWrite }: { item: ItemDetail; canWrite: b
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="grid gap-1.5">
             <Label htmlFor="status">Durum</Label>
-            <NativeSelect id="status" name="status" defaultValue={item.status}>
+            <NativeSelect
+              id="status"
+              name="status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as ItemStatus)}
+            >
               {STATUS_ORDER.map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
@@ -76,7 +100,7 @@ export function ItemEditForm({ item, canWrite }: { item: ItemDetail; canWrite: b
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="due_at">Bitiş zamanı</Label>
-            <Input id="due_at" name="due_at" type="datetime-local" defaultValue={toDateTimeLocal(item.due_at)} />
+            <Input id="due_at" name="due_at" type="datetime-local" {...DATETIME_LIMITS} defaultValue={toDateTimeLocal(item.due_at)} />
           </div>
         </div>
       </fieldset>
@@ -174,20 +198,20 @@ export function ChecklistEditor({
       {shown.length === 0 && <p className="text-sm text-muted-foreground">Alt adım yok.</p>}
       <ul className="flex flex-col gap-1">
         {shown.map((l) => (
-          <li key={l.line_no} className="group flex items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50">
+          <li key={l.line_no} className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50">
             <Checkbox
               checked={l.is_done}
               disabled={!canWrite}
               onCheckedChange={(c) => toggle(l, c)}
               aria-label={l.content}
             />
-            <span className={cn("flex-1 text-sm", l.is_done && "text-muted-foreground line-through")}>{l.content}</span>
+            <span className={cn("min-w-0 flex-1 text-sm wrap-anywhere", l.is_done && "text-muted-foreground line-through")}>{l.content}</span>
             {canWrite && (
               <Button
                 variant="ghost"
                 size="icon-xs"
                 title="Adımı sil"
-                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="opacity-60 hover:opacity-100 focus-visible:opacity-100"
                 disabled={pending}
                 onClick={() =>
                   startTransition(async () => {
@@ -228,8 +252,8 @@ export function TagsEditor({ itemId, tags, canWrite }: { itemId: number; tags: I
       {mine.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {mine.map((t) => (
-            <Badge key={t.tag_id} variant="outline" className="font-normal">
-              #{t.name}
+            <Badge key={t.tag_id} variant="outline" className="max-w-full font-normal">
+              <span className="truncate">#{t.name}</span>
             </Badge>
           ))}
         </div>
@@ -237,8 +261,8 @@ export function TagsEditor({ itemId, tags, canWrite }: { itemId: number; tags: I
       {others.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           {others.map((t) => (
-            <Badge key={t.tag_id} variant="secondary" className="font-normal" title={`${t.owner_name} ekledi`}>
-              #{t.name}
+            <Badge key={t.tag_id} variant="secondary" className="max-w-full font-normal" title={`${t.owner_name} ekledi`}>
+              <span className="truncate">#{t.name}</span>
             </Badge>
           ))}
           <span className="text-xs text-muted-foreground">(diğer kullanıcıların)</span>
@@ -310,7 +334,7 @@ export function RemindersEditor({
       </ul>
       {canWrite && (
         <form ref={addRef} onSubmit={addSubmit} className="flex gap-2">
-          <Input name="remind_at" type="datetime-local" required aria-label="Hatırlatma zamanı" />
+          <Input name="remind_at" type="datetime-local" {...DATETIME_LIMITS} required aria-label="Hatırlatma zamanı" />
           <Button type="submit" variant="outline" size="icon" disabled={addPending} title="Hatırlatıcı ekle">
             <Plus />
           </Button>

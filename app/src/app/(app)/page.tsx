@@ -21,6 +21,7 @@ type PendingReminder = {
   remind_at: Date;
   title: string;
   due_at: Date | null;
+  can_write: boolean;
 };
 
 const isOpen = (i: ItemRow) => i.status === "todo" || i.status === "in_progress";
@@ -46,7 +47,12 @@ export default async function DashboardPage() {
       "SELECT * FROM fn_search_items(p_user_id => $1, p_due_from => now(), p_due_to => now() + INTERVAL '7 days')",
       [user.user_id],
     ),
-    query<PendingReminder>("SELECT * FROM fn_pending_reminders($1)", [user.user_id]),
+    query<PendingReminder>(
+      `SELECT r.*, fn_can_write($1, i.collection_id) AS can_write
+       FROM fn_pending_reminders($1) r JOIN items i USING (item_id)
+       ORDER BY r.remind_at`,
+      [user.user_id],
+    ),
     query<CollectionSummary>("SELECT * FROM fn_collection_summary($1)", [user.user_id]),
   ]);
 
@@ -84,7 +90,7 @@ export default async function DashboardPage() {
               {reminders.map((r) => (
                 <li key={`${r.item_id}-${r.reminder_no}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
-                    <Link href={`/kayitlar/${r.item_id}`} className="font-medium hover:underline underline-offset-4">
+                    <Link href={`/kayitlar/${r.item_id}`} className="font-medium wrap-anywhere hover:underline underline-offset-4">
                       {r.title}
                     </Link>
                     <p className="text-sm text-muted-foreground">
@@ -93,7 +99,7 @@ export default async function DashboardPage() {
                       {r.due_at && <> · bitiş {formatDateTime(r.due_at)}</>}
                     </p>
                   </div>
-                  <ReminderSeenButton itemId={r.item_id} reminderNo={r.reminder_no} />
+                  {r.can_write && <ReminderSeenButton itemId={r.item_id} reminderNo={r.reminder_no} />}
                 </li>
               ))}
             </ul>

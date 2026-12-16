@@ -54,7 +54,7 @@ export default async function TagsPage() {
           ) : (
             <ul className="divide-y border-t">
               {tags.map((t) => (
-                <TagRow key={t.tag_id} tag={t} />
+                <TagRow key={t.tag_id} tag={t} canEdit={user.role_name !== "viewer"} />
               ))}
             </ul>
           )}

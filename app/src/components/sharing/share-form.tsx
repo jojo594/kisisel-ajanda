@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
 import { shareCollectionAction } from "@/actions/sharing";
 import { PERMISSION_LABELS, type ActionState } from "@/lib/types";
+import { settle } from "@/components/items/run-action";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ export function ShareForm({ collectionId }: { collectionId: number }) {
   const [permission, setPermission] = useState<string>("read");
   // Kontrollü alanlar: React 19 form gönderiminden sonra formu sıfırlar; hata olursa girilen değer kaybolmasın
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
-    const res = await shareCollectionAction(prev, fd);
+    const res = await settle(shareCollectionAction(prev, fd));
     if (res?.ok) {
       toast.success("Koleksiyon paylaşıldı");
       setEmail("");

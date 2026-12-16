@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DATETIME_LIMITS } from "@/lib/format";
 import { PRIORITY_LABELS, type Priority } from "@/lib/types";
 import type { FieldDef } from "@/components/collections/data";
 import { FieldInput } from "./fields";
@@ -35,6 +36,7 @@ export function CreateItemDialog({
   fields: FieldDef[];
 }) {
   const [open, setOpen] = useState(false);
+  const [submitted, setSubmitted] = useState(false); // bu açılışta gönderildi mi (eski hata görünmesin)
   const { state, pending, onSubmit, formRef } = useFormAction(createItemAction.bind(null, collectionId), {
     success: "Kayıt eklendi",
     resetOnSuccess: true,
@@ -42,7 +44,13 @@ export function CreateItemDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setSubmitted(false);
+      }}
+    >
       <DialogTrigger render={<Button />}>
         <Plus /> Yeni kayıt
       </DialogTrigger>
@@ -51,8 +59,14 @@ export function CreateItemDialog({
           <DialogTitle>Yeni kayıt</DialogTitle>
           <DialogDescription>{collectionName} koleksiyonuna ekleniyor.</DialogDescription>
         </DialogHeader>
-        <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4">
-          {state?.error && (
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            setSubmitted(true);
+            onSubmit(e);
+          }}
+          className="flex flex-col gap-4">
+          {submitted && state?.error && (
             <Alert variant="destructive">
               <AlertDescription>{state.error}</AlertDescription>
             </Alert>
@@ -80,7 +94,7 @@ export function CreateItemDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="new-due">Bitiş zamanı</Label>
-              <Input id="new-due" name="due_at" type="datetime-local" />
+              <Input id="new-due" name="due_at" type="datetime-local" {...DATETIME_LIMITS} />
             </div>
           </div>
           <div className="grid gap-1.5">

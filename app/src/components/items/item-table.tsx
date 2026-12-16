@@ -38,7 +38,7 @@ export function ItemTable({ items, fields, values }: Props) {
             const closed = it.status === "done" || it.status === "cancelled";
             return (
               <TableRow key={it.item_id} className={cn(closed && "text-muted-foreground")}>
-                <TableCell className="pl-4">
+                <TableCell className="max-w-sm pl-4 whitespace-normal wrap-anywhere">
                   <Link
                     href={`/kayitlar/${it.item_id}`}
                     className={cn(
@@ -67,7 +67,10 @@ export function ItemTable({ items, fields, values }: Props) {
                 {fields.map((f) => (
                   <TableCell
                     key={f.field_id}
-                    className={cn(f.field_type === "number" && "text-right tabular-nums")}
+                    className={cn(
+                      f.field_type === "number" && "text-right tabular-nums",
+                      f.field_type === "text" && "max-w-xs min-w-32 whitespace-normal wrap-anywhere",
+                    )}
                   >
                     <FieldValueDisplay field={f} value={values[`${it.item_id}:${f.field_id}`]} />
                   </TableCell>

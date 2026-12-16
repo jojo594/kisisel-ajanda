@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </a>
       <ThemeBackdrop theme={user.theme} subtle />
       <AppSidebar user={user} />
-      <main id="icerik" className="min-w-0 flex-1 overflow-y-auto">
+      <main id="icerik" className="min-w-0 flex-1 overflow-y-auto wrap-break-word">
         <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>

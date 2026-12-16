@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { toast } from "sonner";
 import { updateProfileAction } from "@/actions/profile";
 import type { ActionState } from "@/lib/types";
+import { settle } from "@/components/items/run-action";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,7 @@ export function ProfileForm({ fullName, email }: { fullName: string; email: stri
   const [mail, setMail] = useState(email);
   // Kontrollü alanlar: hata durumunda kullanıcının yazdıkları kaybolmasın
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
-    const res = await updateProfileAction(prev, fd);
+    const res = await settle(updateProfileAction(prev, fd));
     if (res?.ok) toast.success("Profil güncellendi");
     return res;
   }, undefined);

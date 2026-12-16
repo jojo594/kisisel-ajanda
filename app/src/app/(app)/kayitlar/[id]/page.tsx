@@ -53,18 +53,18 @@ export default async function ItemPage(props: PageProps<"/kayitlar/[id]">) {
   return (
     <div className="flex flex-col gap-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-sm text-muted-foreground" aria-label="Konum">
-        <Link href={`/koleksiyon/${item.collection_id}`} className="inline-flex items-center gap-1.5 hover:text-foreground">
-          <span className="size-2.5 rounded-full" style={{ backgroundColor: item.collection_color }} />
-          {item.collection_name}
+      <nav className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground" aria-label="Konum">
+        <Link href={`/koleksiyon/${item.collection_id}`} className="inline-flex max-w-1/2 shrink-0 items-center gap-1.5 hover:text-foreground">
+          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.collection_color }} />
+          <span className="truncate">{item.collection_name}</span>
         </Link>
-        <ChevronRight className="size-4" />
-        <span className="truncate text-foreground">{item.title}</span>
+        <ChevronRight className="size-4 shrink-0" />
+        <span className="min-w-0 truncate text-foreground">{item.title}</span>
       </nav>
 
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">{item.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">{item.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <StatusBadge status={item.status} />
             <PriorityBadge priority={item.priority} />

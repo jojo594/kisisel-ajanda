@@ -50,8 +50,13 @@ export default async function ProfilePage() {
   // Sadece kendi yaptığım işlemler (trigger'ların yazdığı günlükten)
   const activity = await query<MyActivity>(
     `SELECT log_id, table_name, record_id, action, details, changed_at
-     FROM activity_log
+     FROM activity_log l
      WHERE user_id = $1
+       -- admin bir kullanıcı silince CASCADE ile giden içerik gösterilmez (aynı transaction = aynı changed_at)
+       AND (table_name = 'users' OR NOT EXISTS (
+             SELECT 1 FROM activity_log d
+             WHERE d.user_id = l.user_id AND d.table_name = 'users' AND d.action = 'DELETE'
+               AND d.changed_at = l.changed_at))
      ORDER BY changed_at DESC, log_id DESC
      LIMIT 10`,
     [user.user_id],

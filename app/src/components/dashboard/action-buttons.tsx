@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { Check, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { completeItemAction, markReminderSeenAction } from "@/actions/dashboard";
+import { settle } from "@/components/items/run-action";
 import { Button } from "@/components/ui/button";
 
 export function CompleteButton({ itemId, title }: { itemId: number; title: string }) {
@@ -16,7 +17,7 @@ export function CompleteButton({ itemId, title }: { itemId: number; title: strin
       aria-label={`"${title}" kaydını tamamla`}
       onClick={() =>
         start(async () => {
-          const res = await completeItemAction(itemId);
+          const res = await settle(completeItemAction(itemId));
           if (res?.error) toast.error(res.error);
           else toast.success(`"${title}" tamamlandı`);
         })
@@ -37,7 +38,7 @@ export function ReminderSeenButton({ itemId, reminderNo }: { itemId: number; rem
       disabled={pending}
       onClick={() =>
         start(async () => {
-          const res = await markReminderSeenAction(itemId, reminderNo);
+          const res = await settle(markReminderSeenAction(itemId, reminderNo));
           if (res?.error) toast.error(res.error);
           else toast.success("Hatırlatıcı kapatıldı");
         })

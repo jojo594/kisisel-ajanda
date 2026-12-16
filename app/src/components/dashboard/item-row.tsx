@@ -38,7 +38,7 @@ export function ItemRowView({
           <Link
             href={`/kayitlar/${item.item_id}`}
             className={cn(
-              "font-medium hover:underline underline-offset-4",
+              "min-w-0 font-medium wrap-anywhere hover:underline underline-offset-4",
               finished && "text-muted-foreground line-through",
             )}
           >
@@ -54,13 +54,13 @@ export function ItemRowView({
         </div>
 
         {showDescription && item.description && (
-          <p className="line-clamp-2 text-sm text-muted-foreground">
+          <p className="line-clamp-2 text-sm text-muted-foreground wrap-anywhere">
             <Highlight text={item.description} query={query} />
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <Link href={`/koleksiyon/${item.collection_id}`} className="hover:text-foreground">
+          <Link href={`/koleksiyon/${item.collection_id}`} className="max-w-full hover:text-foreground">
             <CollectionDot color={item.collection_color} name={item.collection_name} />
           </Link>
           {item.due_at && (

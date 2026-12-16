@@ -7,7 +7,7 @@
 --
 -- Her procedure:
 --   1) fn_set_actor(p_user_id) → activity_log trigger'ı işlemi yapanı bilir
---   2) yetki kontrolü (fn_assert_can_write / sahiplik / admin)
+--   2) yetki kontrolü (fn_assert_can_write / fn_assert_not_viewer + sahiplik / admin)
 --   3) INSERT / UPDATE / DELETE
 -- Hatalar Türkçe mesajla RAISE edilir; uygulama mesajı kullanıcıya gösterir.
 --
@@ -32,6 +32,9 @@ AS $$
 BEGIN
     IF p_password IS NULL OR length(p_password) < 8 THEN
         RAISE EXCEPTION 'Şifre en az 8 karakter olmalı';
+    END IF;
+    IF lower(btrim(p_email)) !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' THEN
+        RAISE EXCEPTION 'Geçersiz e-posta adresi';
     END IF;
 
     INSERT INTO users (role_id, email, password_hash, full_name)
@@ -58,6 +61,10 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+
+    IF lower(btrim(p_email)) !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' THEN
+        RAISE EXCEPTION 'Geçersiz e-posta adresi';
+    END IF;
 
     UPDATE users
     SET full_name = btrim(p_full_name),
@@ -170,6 +177,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     IF NOT fn_is_collection_owner(p_user_id, p_collection_id) THEN
         RAISE EXCEPTION 'Koleksiyonu sadece sahibi düzenleyebilir'
@@ -196,6 +204,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     IF NOT fn_is_collection_owner(p_user_id, p_collection_id) THEN
         RAISE EXCEPTION 'Koleksiyonu sadece sahibi silebilir'
@@ -272,6 +281,7 @@ DECLARE
     v_collection_id BIGINT;
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     SELECT collection_id INTO v_collection_id FROM field_definitions WHERE field_id = p_field_id;
     IF NOT fn_is_collection_owner(p_user_id, v_collection_id) THEN
@@ -301,6 +311,7 @@ DECLARE
     v_collection_id BIGINT;
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     SELECT collection_id INTO v_collection_id FROM field_definitions WHERE field_id = p_field_id;
     IF NOT fn_is_collection_owner(p_user_id, v_collection_id) THEN
@@ -325,6 +336,7 @@ DECLARE
     v_collection_id BIGINT;
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     SELECT collection_id INTO v_collection_id FROM field_definitions WHERE field_id = p_field_id;
     IF NOT fn_is_collection_owner(p_user_id, v_collection_id) THEN
@@ -521,9 +533,9 @@ BEGIN
     PERFORM fn_set_actor(p_user_id);
     PERFORM fn_assert_can_write(p_user_id, (SELECT collection_id FROM items WHERE item_id = p_item_id));
 
-    -- temizle: baştaki #, boşluk, küçük harf, tekrarlar
+    -- temizle: baştaki #, boşluk, Türkçe küçük harf, tekrarlar
     SELECT coalesce(array_agg(DISTINCT n), '{}') INTO v_names
-    FROM (SELECT lower(btrim(ltrim(btrim(t), '#'))) AS n FROM unnest(p_tags) AS t) x
+    FROM (SELECT fn_normalize_tag(t) AS n FROM unnest(p_tags) AS t) x
     WHERE n <> '';
 
     INSERT INTO tags (owner_id, name)
@@ -554,8 +566,13 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
-    UPDATE tags SET name = lower(btrim(ltrim(btrim(p_name), '#')))
+    IF p_name LIKE '%,%' THEN
+        RAISE EXCEPTION 'Etiket adında virgül olamaz (virgül etiketleri ayırır)';
+    END IF;
+
+    UPDATE tags SET name = fn_normalize_tag(p_name)
     WHERE tag_id = p_tag_id AND owner_id = p_user_id;
 
     IF NOT FOUND THEN
@@ -575,6 +592,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     DELETE FROM tags WHERE tag_id = p_tag_id AND owner_id = p_user_id;
 
@@ -624,6 +642,10 @@ BEGIN
 
     UPDATE checklist_items SET is_done = p_is_done
     WHERE item_id = p_item_id AND line_no = p_line_no;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Alt adım bulunamadı (silinmiş olabilir)';
+    END IF;
 END;
 $$;
 
@@ -682,7 +704,8 @@ BEGIN
 END;
 $$;
 
--- Hatırlatıcı kullanıcıya gösterildi (okuma yetkisi yeterli)
+-- Hatırlatıcı görüldü. is_sent herkes için ortak olduğundan yazma yetkisi ister:
+-- sadece okuyan biri, sahibinin hatırlatıcısını kapatamaz.
 CREATE OR REPLACE PROCEDURE sp_mark_reminder_sent(
     p_user_id      BIGINT,
     p_item_id      BIGINT,
@@ -691,9 +714,8 @@ CREATE OR REPLACE PROCEDURE sp_mark_reminder_sent(
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    IF NOT fn_can_read(p_user_id, (SELECT collection_id FROM items WHERE item_id = p_item_id)) THEN
-        RAISE EXCEPTION 'Bu kayda erişiminiz yok' USING ERRCODE = 'insufficient_privilege';
-    END IF;
+    PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_can_write(p_user_id, (SELECT collection_id FROM items WHERE item_id = p_item_id));
 
     UPDATE reminders SET is_sent = true
     WHERE item_id = p_item_id AND reminder_no = p_reminder_no;
@@ -718,6 +740,7 @@ DECLARE
     v_target BIGINT;
 BEGIN
     PERFORM fn_set_actor(p_user_id);
+    PERFORM fn_assert_not_viewer(p_user_id);
 
     IF NOT fn_is_collection_owner(p_user_id, p_collection_id) THEN
         RAISE EXCEPTION 'Koleksiyonu sadece sahibi paylaşabilir'
@@ -750,6 +773,11 @@ BEGIN
     IF NOT (fn_is_collection_owner(p_user_id, p_collection_id) OR p_user_id = p_target_user_id) THEN
         RAISE EXCEPTION 'Paylaşımı sadece koleksiyon sahibi kaldırabilir'
             USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    -- kendini çıkarmak viewer'a da açık, başkasını çıkarmak değil
+    IF p_user_id <> p_target_user_id THEN
+        PERFORM fn_assert_not_viewer(p_user_id);
     END IF;
 
     DELETE FROM collection_shares

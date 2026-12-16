@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { Eye, EyeOff, Mail, User } from "lucide-react";
+import { settle } from "@/components/items/run-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,10 @@ type Props = {
 };
 
 export function AuthForm({ mode, action }: Props) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [state, formAction, pending] = useActionState(
+    (prev: ActionState, fd: FormData) => settle(action(prev, fd)),
+    undefined,
+  );
   const [showPassword, setShowPassword] = useState(false);
   const isLogin = mode === "login";
 
@@ -31,7 +35,16 @@ export function AuthForm({ mode, action }: Props) {
           {isLogin ? "Ajandana devam etmek için giriş yap." : "Kendi listelerini ve alanlarını oluşturmaya başla."}
         </CardDescription>
       </CardHeader>
-      <form action={formAction}>
+      <form
+        action={formAction}
+        onSubmit={(e) => {
+          // action ile gönderilen formu React sıfırlar; hata olursa yazılanlar kalsın
+          e.preventDefault();
+          if (pending) return;
+          const fd = new FormData(e.currentTarget);
+          startTransition(() => formAction(fd));
+        }}
+      >
         <CardContent className="flex flex-col gap-4">
           {state?.error && (
             <Alert variant="destructive">
@@ -42,7 +55,7 @@ export function AuthForm({ mode, action }: Props) {
             <div className="grid gap-2">
               <Label htmlFor="full_name">Ad soyad</Label>
               <div className="relative">
-                <Input id="full_name" name="full_name" required autoComplete="name" className={FIELD} />
+                <Input id="full_name" name="full_name" required maxLength={100} autoComplete="name" className={FIELD} />
                 <User className={FIELD_ICON} aria-hidden />
               </div>
             </div>
@@ -50,7 +63,7 @@ export function AuthForm({ mode, action }: Props) {
           <div className="grid gap-2">
             <Label htmlFor="email">E-posta</Label>
             <div className="relative">
-              <Input id="email" name="email" type="email" required autoComplete="email" className={FIELD} />
+              <Input id="email" name="email" type="email" required maxLength={255} autoComplete="email" className={FIELD} />
               <Mail className={FIELD_ICON} aria-hidden />
             </div>
           </div>

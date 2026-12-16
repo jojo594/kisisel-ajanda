@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarX, ChevronLeft, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { MAX_YEAR, MIN_YEAR } from "@/lib/format";
 import type { CollectionSummary, ItemRow } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,7 +42,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/takvim"
 
   const todayKey = istanbulDayKey(new Date());
   const ayParam = first(sp.ay);
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(ayParam) ? ayParam : todayKey.slice(0, 7);
+  const validMonth =
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(ayParam) && +ayParam.slice(0, 4) >= MIN_YEAR && +ayParam.slice(0, 4) < MAX_YEAR;
+  const month = validMonth ? ayParam : todayKey.slice(0, 7);
   const [year, monthNo] = month.split("-").map(Number);
 
   // Pazartesi ile başlayan ızgara

@@ -52,6 +52,7 @@ BEGIN
     ASSERT (SELECT password_hash LIKE '$2a$%' FROM users WHERE user_id = v_uid), 'şifre bcrypt hash olmalı';
     PERFORM pg_temp.expect_error($q$CALL sp_register_user('yeni@ornek.com', 'gizlisifre1', 'X', NULL)$q$, '%zaten kayıtlı%');
     PERFORM pg_temp.expect_error($q$CALL sp_register_user('a@b.co', 'kisa', 'X', NULL)$q$, '%en az 8%');
+    PERFORM pg_temp.expect_error($q$CALL sp_register_user('a b@x.y', 'gizlisifre1', 'X', NULL)$q$, '%Geçersiz e-posta%');
     RAISE NOTICE '✓ kayıt / şifre hash';
 
     ---------------------------------------------------------------- tema
@@ -79,7 +80,16 @@ BEGIN
                         ARRAY['#Roman', 'roman', ' klasik '], ARRAY['1-200', '200-400'], v_iid);
     ASSERT (SELECT array_agg(t.name ORDER BY t.name) FROM item_tags it JOIN tags t USING (tag_id)
             WHERE it.item_id = v_iid) = ARRAY['klasik', 'roman']::varchar[], 'etiketler temizlenip tekilleşmeli';
+    -- Türkçe küçük harf: SINAV → sınav, tek etiket
+    CALL sp_set_item_tags(v_uid, v_iid, ARRAY['SINAV', 'sınav', '#IŞIK']);
+    ASSERT (SELECT count(*) = 2 AND bool_and(t.name IN ('ışık', 'sınav')) FROM item_tags it JOIN tags t USING (tag_id)
+            WHERE it.item_id = v_iid), 'etiketler Türkçe küçültülmeli';
+    ASSERT (SELECT count(*) FROM fn_search_items(v_uid, 'SINAV')) = 1, 'büyük harfli etiket aranınca bulunmalı';
+    PERFORM pg_temp.expect_error(format('CALL sp_rename_tag(%s, %s, %L)', v_uid,
+        (SELECT tag_id FROM tags WHERE owner_id = v_uid AND name = 'sınav'), 'a,b'), '%virgül%');
+    CALL sp_set_item_tags(v_uid, v_iid, ARRAY['roman', 'klasik']);
     CALL sp_set_field_value(v_uid, v_iid, v_fid, '671,5');
+    ASSERT (SELECT matched_in FROM fn_search_items(v_uid, '671,5')) = 'özel alan', 'sayı ekrandaki biçimiyle (virgüllü) aranabilmeli';
     ASSERT (SELECT value_number FROM item_field_values WHERE item_id = v_iid AND field_id = v_fid) = 671.5, 'sayı virgüllü kabul edilmeli';
     PERFORM pg_temp.expect_error(format('CALL sp_set_field_value(%s, %s, %s, %L)', v_uid, v_iid, v_fid, 'çok'), '%alan tipine uymuyor%');
     PERFORM pg_temp.expect_error(format('INSERT INTO item_field_values (item_id, field_id, value_text) VALUES (%s, %s, %L)', v_iid, v_fid, 'x'), '%uygun kolonda değil%');
@@ -124,6 +134,24 @@ BEGIN
     ASSERT fn_user_role(v_uid) = 'viewer', 'admin rol değiştirebilmeli';
     PERFORM pg_temp.expect_error($q$CALL sp_set_user_role(2, 3, 'admin')$q$, '%admin yetkisi%');
     PERFORM pg_temp.expect_error($q$SELECT * FROM fn_admin_user_list(2)$q$, '%admin yetkisi%');
+    -- v_uid artık viewer: sahibi olduğu koleksiyonda bile hiçbir şeyi değiştiremez
+    PERFORM pg_temp.expect_error(format('CALL sp_update_collection(%s, %s, %L, NULL, NULL)', v_uid, v_cid, 'X'), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_delete_collection(%s, %s)', v_uid, v_cid), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_update_field(%s, %s, %L, false, NULL)', v_uid, v_fid, 'X'), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_delete_field(%s, %s)', v_uid, v_fid), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_add_select_option(%s, %s, %L, NULL)', v_uid, v_fid, 'X'), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_share_collection(%s, %s, %L, %L)', v_uid, v_cid, 'ali@ajanda.local', 'read'), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_unshare_collection(%s, %s, 3)', v_uid, v_cid), '%İzleyici rolü%');
+    SELECT tag_id INTO v_tmp FROM tags WHERE owner_id = v_uid LIMIT 1;
+    PERFORM pg_temp.expect_error(format('CALL sp_rename_tag(%s, %s, %L)', v_uid, v_tmp, 'X'), '%İzleyici rolü%');
+    PERFORM pg_temp.expect_error(format('CALL sp_delete_tag(%s, %s)', v_uid, v_tmp), '%İzleyici rolü%');
+    -- silinmiş kayıt: yetki hatası değil, bulunamadı
+    PERFORM pg_temp.expect_error('CALL sp_complete_item(2, 999999)', '%Kayıt bulunamadı%');
+    PERFORM pg_temp.expect_error(format('CALL sp_set_checklist_line(2, %s, 999::smallint, true)',
+        (SELECT min(item_id) FROM items WHERE collection_id = 1)), '%Alt adım bulunamadı%');
+    -- "Gördüm" ortak bir işaret: sadece okuyan (viewer Zeynep) kapatamaz
+    PERFORM pg_temp.expect_error(format('CALL sp_mark_reminder_sent(4, %s, 1::smallint)',
+        (SELECT min(item_id) FROM items WHERE collection_id = 2)), '%yetkiniz yok%');
     RAISE NOTICE '✓ uygulama rolleri ve paylaşım izinleri';
 
     ---------------------------------------------------------------- paylaşım

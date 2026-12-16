@@ -26,10 +26,10 @@ export function PriorityBadge({ priority, className }: { priority: Priority; cla
 export function TagList({ tags }: { tags: string[] }) {
   if (!tags?.length) return null;
   return (
-    <span className="inline-flex flex-wrap gap-1">
+    <span className="inline-flex max-w-full flex-wrap gap-1">
       {tags.map((t) => (
-        <Badge key={t} variant="outline" className="font-normal">
-          #{t}
+        <Badge key={t} variant="outline" className="max-w-full font-normal">
+          <span className="truncate">#{t}</span>
         </Badge>
       ))}
     </span>
@@ -38,9 +38,9 @@ export function TagList({ tags }: { tags: string[] }) {
 
 export function CollectionDot({ color, name }: { color: string; name?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-      <span className="size-2.5 rounded-full" style={{ backgroundColor: color }} />
-      {name}
+    <span className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground">
+      <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+      {name && <span className="min-w-0 wrap-anywhere">{name}</span>}
     </span>
   );
 }

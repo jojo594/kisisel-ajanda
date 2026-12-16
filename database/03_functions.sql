@@ -11,7 +11,8 @@
 --
 -- İçerik:
 --   Yardımcı : fn_user_role, fn_is_admin, fn_can_read, fn_can_write,
---              fn_is_collection_owner, fn_assert_can_write, fn_set_actor
+--              fn_is_collection_owner, fn_assert_can_write, fn_assert_not_viewer,
+--              fn_normalize_tag, fn_set_actor
 --   Oturum   : fn_login, fn_session_user
 --   Ekranlar : fn_search_items, fn_dashboard_stats, fn_collection_summary,
 --              fn_pending_reminders, fn_admin_user_list
@@ -81,17 +82,45 @@ AS $$
        );
 $$;
 
--- Yazma yetkisi yoksa hata fırlatır (procedure'ların ilk satırı)
+-- Yazma yetkisi yoksa hata fırlatır (procedure'ların ilk satırı).
+-- Koleksiyon NULL ise kayıt silinmiş demektir (başka sekmede / başka kullanıcı tarafından).
 CREATE OR REPLACE FUNCTION fn_assert_can_write(p_user_id BIGINT, p_collection_id BIGINT)
 RETURNS VOID
 LANGUAGE plpgsql STABLE
 AS $$
 BEGIN
+    IF p_collection_id IS NULL THEN
+        RAISE EXCEPTION 'Kayıt bulunamadı (silinmiş olabilir)';
+    END IF;
     IF NOT fn_can_write(p_user_id, p_collection_id) THEN
         RAISE EXCEPTION 'Bu koleksiyonda değişiklik yapma yetkiniz yok'
             USING ERRCODE = 'insufficient_privilege';
     END IF;
 END;
+$$;
+
+-- Viewer rolü hiçbir şeyi değiştiremez, sahibi olduğu koleksiyonu bile
+-- (ör. koleksiyonları olan bir editör sonradan viewer yapılırsa).
+-- Sahiplik kontrolü yapan procedure'lar bunu da çağırır.
+CREATE OR REPLACE FUNCTION fn_assert_not_viewer(p_user_id BIGINT)
+RETURNS VOID
+LANGUAGE plpgsql STABLE
+AS $$
+BEGIN
+    IF coalesce(fn_user_role(p_user_id), 'viewer') = 'viewer' THEN
+        RAISE EXCEPTION 'İzleyici rolü değişiklik yapamaz'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+END;
+$$;
+
+-- Etiket adını temizler: baştaki #, boşluklar, küçük harf.
+-- Türkçe harmanlama şart: SINAV → sınav (varsayılan lower() 'sinav' üretir).
+CREATE OR REPLACE FUNCTION fn_normalize_tag(p_name TEXT)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE
+AS $$
+    SELECT lower(btrim(ltrim(btrim(p_name), '#')) COLLATE "tr-TR-x-icu") COLLATE "default";
 $$;
 
 -- İşlemi yapan kullanıcıyı transaction boyunca hatırlar.
@@ -238,7 +267,16 @@ AS $$
                               WHERE fv.item_id = i.item_id
                                 AND (   fv.value_text ILIKE (p.pat COLLATE "tr-TR-x-icu")
                                      OR fv.value_number::text ILIKE (p.pat COLLATE "tr-TR-x-icu")
+                                     -- ekranda görünen biçimler: 87,5 · 1.234,50 · 21 Aralık 2026
+                                     OR replace(fv.value_number::text, '.', ',') ILIKE (p.pat COLLATE "tr-TR-x-icu")
+                                     OR translate(to_char(fv.value_number, 'FM9,999,999,990.00'), ',.', '.,')
+                                        ILIKE (p.pat COLLATE "tr-TR-x-icu")
                                      OR to_char(fv.value_date, 'DD.MM.YYYY') ILIKE (p.pat COLLATE "tr-TR-x-icu")
+                                     OR (to_char(fv.value_date, 'DD ')
+                                         || (ARRAY['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz',
+                                                   'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+                                            )[extract(month FROM fv.value_date)::int]
+                                         || to_char(fv.value_date, ' YYYY')) ILIKE (p.pat COLLATE "tr-TR-x-icu")
                                      OR so.label ILIKE (p.pat COLLATE "tr-TR-x-icu")))
                                                     THEN 'özel alan'
                END AS matched_in
@@ -250,13 +288,15 @@ AS $$
           AND (p_priority      IS NULL OR i.priority      = p_priority)
           AND (p_due_from      IS NULL OR i.due_at       >= p_due_from)
           AND (p_due_to        IS NULL OR i.due_at       <  p_due_to)
-          AND (p_tag_id        IS NULL OR EXISTS (SELECT 1 FROM item_tags it
-                                                  WHERE it.item_id = i.item_id AND it.tag_id = p_tag_id))
+          -- aynı isimli etiketi başka bir kullanıcı eklemişse o da sayılır (ekranda tek etiket görünür)
+          AND (p_tag_id        IS NULL OR EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.tag_id = it.tag_id
+                                                  WHERE it.item_id = i.item_id
+                                                    AND t.name = (SELECT x.name FROM tags x WHERE x.tag_id = p_tag_id)))
     )
     SELECT m.item_id, m.collection_id, m.c_name, m.c_color,
            m.title, m.description, m.status, m.priority,
            m.due_at, m.completed_at, m.updated_at,
-           coalesce((SELECT array_agg(t.name ORDER BY t.name)
+           coalesce((SELECT array_agg(DISTINCT t.name ORDER BY t.name)
                      FROM item_tags it JOIN tags t ON t.tag_id = it.tag_id
                      WHERE it.item_id = m.item_id), '{}'),
            (SELECT count(*)::int FROM checklist_items ci WHERE ci.item_id = m.item_id),

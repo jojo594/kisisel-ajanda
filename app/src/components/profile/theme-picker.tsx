@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { setThemeAction } from "@/actions/profile";
+import { settle } from "@/components/items/run-action";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ export function ThemePicker({ current }: { current: ThemeId }) {
     if (theme === selected) return;
     startTransition(async () => {
       setSelected(theme);
-      const res = await setThemeAction(theme);
+      const res = await settle(setThemeAction(theme));
       if (res?.error) toast.error(res.error);
       else toast.success(`Tema değişti: ${label}`);
     });

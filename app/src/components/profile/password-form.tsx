@@ -2,13 +2,18 @@
 
 import { useActionState } from "react";
 import { changePasswordAction } from "@/actions/profile";
+import { settle } from "@/components/items/run-action";
+import type { ActionState } from "@/lib/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function PasswordForm() {
-  const [state, formAction, pending] = useActionState(changePasswordAction, undefined);
+  const [state, formAction, pending] = useActionState(
+    (prev: ActionState, fd: FormData) => settle(changePasswordAction(prev, fd)),
+    undefined,
+  );
 
   return (
     <form action={formAction} className="grid gap-4">

@@ -1,7 +1,7 @@
 import { Check, Minus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatDate, formatNumber } from "@/lib/format";
+import { DATE_LIMITS, formatDate, formatNumber } from "@/lib/format";
 import type { FieldDef, FieldValue } from "@/components/collections/data";
 import { NativeSelect } from "./native-select";
 
@@ -101,6 +101,7 @@ export function FieldInput({
           name={id}
           type={field.field_type === "number" ? "number" : field.field_type === "date" ? "date" : "text"}
           step={field.field_type === "number" ? "0.01" : undefined}
+          {...(field.field_type === "date" && DATE_LIMITS)}
           defaultValue={inputDefault(field, value)}
           required={required}
           disabled={disabled}

@@ -24,7 +24,7 @@ export const metadata = { title: "Ara · Kişisel Ajanda" };
 type Tag = { tag_id: number; name: string };
 
 function first(v: string | string[] | undefined): string {
-  return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+  return (Array.isArray(v) ? v[0] : v)?.replaceAll("\0", "").trim() ?? "";
 }
 
 function positiveInt(s: string): number | null {
@@ -67,7 +67,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/ara">) {
     query<CollectionSummary>("SELECT * FROM fn_collection_summary($1)", [user.user_id]),
     // Kullanıcının kendi etiketleri + görebildiği kayıtlarda kullanılan (paylaşılan) etiketler
     query<Tag>(
-      `SELECT t.tag_id, t.name
+      // Aynı isimden bir tane (varsa kendi etiketi); fn_search_items isimle eşleştirir
+      `SELECT DISTINCT ON (t.name) t.tag_id, t.name
          FROM tags t
         WHERE t.owner_id = $1
            OR EXISTS (SELECT 1
@@ -75,7 +76,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/ara">) {
                         JOIN items i ON i.item_id = it.item_id
                        WHERE it.tag_id = t.tag_id
                          AND fn_can_read($1, i.collection_id))
-        ORDER BY t.name`,
+        ORDER BY t.name, (t.owner_id = $1) DESC, t.tag_id`,
       [user.user_id],
     ),
     // Arama tamamen veritabanında: fn_search_items (yetki kontrolü fonksiyonun içinde)
@@ -130,7 +131,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/ara">) {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-medium" aria-live="polite">
+          <h2 className="min-w-0 text-sm font-medium wrap-anywhere" aria-live="polite">
             {filters.q ? (
               <>
                 “{filters.q}” için <span className="tabular-nums">{results.length}</span> sonuç

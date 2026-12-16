@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Check, Hash, Pencil, Trash2, X } from "lucide-react";
 import { deleteTagAction, renameTagAction } from "@/actions/tags";
 import type { ActionState } from "@/lib/types";
+import { settle } from "@/components/items/run-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,14 +22,14 @@ import {
 
 export type TagRowData = { tag_id: number; name: string; item_count: number };
 
-export function TagRow({ tag }: { tag: TagRowData }) {
+export function TagRow({ tag, canEdit }: { tag: TagRowData; canEdit: boolean }) {
   const [editing, setEditing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, startDelete] = useTransition();
 
   function onDelete() {
     startDelete(async () => {
-      const res = await deleteTagAction(tag.tag_id);
+      const res = await settle(deleteTagAction(tag.tag_id));
       if (res?.error) toast.error(res.error);
       else {
         toast.success(`#${tag.name} silindi`);
@@ -50,16 +51,18 @@ export function TagRow({ tag }: { tag: TagRowData }) {
           <Badge variant="secondary" className="tabular-nums">
             {tag.item_count} kayıt
           </Badge>
-          <div className="flex gap-1">
-            <Button size="icon-sm" variant="ghost" title="Yeniden adlandır" onClick={() => setEditing(true)}>
-              <Pencil />
-              <span className="sr-only">Yeniden adlandır</span>
-            </Button>
-            <Button size="icon-sm" variant="ghost" title="Sil" onClick={() => setConfirmOpen(true)}>
-              <Trash2 className="text-destructive" />
-              <span className="sr-only">Sil</span>
-            </Button>
-          </div>
+          {canEdit && (
+            <div className="flex gap-1">
+              <Button size="icon-sm" variant="ghost" title="Yeniden adlandır" onClick={() => setEditing(true)}>
+                <Pencil />
+                <span className="sr-only">Yeniden adlandır</span>
+              </Button>
+              <Button size="icon-sm" variant="ghost" title="Sil" onClick={() => setConfirmOpen(true)}>
+                <Trash2 className="text-destructive" />
+                <span className="sr-only">Sil</span>
+              </Button>
+            </div>
+          )}
         </>
       )}
 
@@ -88,7 +91,7 @@ export function TagRow({ tag }: { tag: TagRowData }) {
 /** Satır içi yeniden adlandırma formu; her açılışta yeniden mount edilir (eski hata kalmaz) */
 function RenameForm({ tag, onDone }: { tag: TagRowData; onDone: () => void }) {
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
-    const res = await renameTagAction(prev, fd);
+    const res = await settle(renameTagAction(prev, fd));
     if (res?.ok) {
       toast.success("Etiket yeniden adlandırıldı");
       onDone();

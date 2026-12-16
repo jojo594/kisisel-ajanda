@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { call, dbErrorMessage, query } from "@/lib/db";
+import { call, dbErrorMessage, query, transaction } from "@/lib/db";
 import type { ActionState } from "@/lib/types";
 
 /**
@@ -174,12 +174,14 @@ export async function moveFieldAction(fieldId: number, direction: "up" | "down")
 
     const ordered = [...fields];
     [ordered[idx], ordered[target]] = [ordered[target], ordered[idx]];
-    for (let i = 0; i < ordered.length; i++) {
-      const f = ordered[i];
-      if (f.position !== i) {
-        await call("CALL sp_update_field($1, $2, $3, NULL, $4)", [user.user_id, f.field_id, f.name, i]);
+    await transaction(async (tx) => {
+      for (let i = 0; i < ordered.length; i++) {
+        const f = ordered[i];
+        if (f.position !== i) {
+          await tx.call("CALL sp_update_field($1, $2, $3, NULL, $4)", [user.user_id, f.field_id, f.name, i]);
+        }
       }
-    }
+    });
   } catch (e) {
     return { error: dbErrorMessage(e) };
   }

@@ -14,9 +14,9 @@ export default async function CollectionSettingsPage(props: PageProps<"/koleksiy
   const { id } = await props.params;
   const collectionId = Number(id);
 
-  // Ayarlar sadece sahibe açık; diğer herkes için sayfa yok
+  // Ayarlar sadece sahibe açık (izleyici rolü sahibi olsa da değiştiremez); diğer herkes için sayfa yok
   const collection = await getCollection(user.user_id, collectionId);
-  if (!collection || collection.my_permission !== "owner") notFound();
+  if (!collection || collection.my_permission !== "owner" || user.role_name === "viewer") notFound();
   const fields = await getFields(user.user_id, collectionId);
 
   return (
@@ -24,9 +24,9 @@ export default async function CollectionSettingsPage(props: PageProps<"/koleksiy
       <div>
         <Link
           href={`/koleksiyon/${collectionId}`}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> {collection.name}
+          <ArrowLeft className="size-4 shrink-0" /> <span className="truncate">{collection.name}</span>
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Koleksiyon ayarları</h1>
       </div>

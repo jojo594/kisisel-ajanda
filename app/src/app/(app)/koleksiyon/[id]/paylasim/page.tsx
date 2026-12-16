@@ -54,15 +54,16 @@ export default async function SharingPage({ params }: { params: Promise<{ id: st
   if (!collection) notFound();
 
   const isOwner = collection.owner_id === user.user_id;
+  if (isOwner && user.role_name === "viewer") notFound(); // izleyici paylaşım yönetemez
 
   return (
     <div className="space-y-6">
       <div className="space-y-3">
         <Link
           href={`/koleksiyon/${collection.collection_id}`}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> {collection.name}
+          <ArrowLeft className="size-4 shrink-0" /> <span className="truncate">{collection.name}</span>
         </Link>
         <div className="flex items-center gap-3">
           <span className="size-3.5 rounded-full" style={{ backgroundColor: collection.color }} />
@@ -143,7 +144,10 @@ async function OwnerView({ collectionId }: { collectionId: number }) {
                       <Badge variant="secondary">{ROLE_LABELS[s.role_name]}</Badge>
                     </TableCell>
                     <TableCell>
-                      <SharePermissionSelect collectionId={collectionId} email={s.email} permission={s.permission} />
+                      <SharePermissionSelect
+                        // izin formdan değişirse seçim kutusu yeni değerle kurulsun
+                        key={s.permission}
+                        collectionId={collectionId} email={s.email} permission={s.permission} />
                       {s.role_name === "viewer" && s.permission === "write" && (
                         <p className="mt-1 max-w-48 text-xs whitespace-normal text-amber-300">
                           İzleyici rolünde olduğu için yine de yazamaz.

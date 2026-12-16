@@ -40,6 +40,7 @@ type LogRow = {
   record_id: string;
   action: string;
   details: Record<string, unknown> | null;
+  changed_columns: string[];
   changed_at: Date;
   total: number;
 };
@@ -73,7 +74,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
     query<AdminUserRow>("SELECT * FROM fn_admin_user_list($1)", [admin.user_id]),
     query<LogRow>(
       `SELECT l.log_id, l.user_id, u.full_name, l.table_name, l.record_id, l.action,
-              l.details, l.changed_at, count(*) OVER () AS total
+              -- Gizlilik: hesap işlemleri (users) dışında içerik gösterilmez, sadece hangi kolonların
+              -- değiştiği. Adminin kendi satırları da gizli: kullanıcı silince CASCADE ile giden
+              -- kayıtlar admin adına günlüğe düşer.
+              CASE WHEN l.table_name = 'users' THEN l.details END AS details,
+              CASE WHEN l.action = 'UPDATE' THEN ARRAY(SELECT jsonb_object_keys(l.details)) ELSE '{}' END AS changed_columns,
+              l.changed_at, count(*) OVER () AS total
        FROM activity_log l
        LEFT JOIN users u ON u.user_id = l.user_id
        WHERE ($1::text   IS NULL OR l.table_name = $1)
@@ -134,7 +140,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
               return (
                 <TableRow key={u.user_id}>
                   <TableCell className="pl-4">
-                    <div className="font-medium">
+                    <div className="max-w-56 truncate font-medium" title={u.full_name}>
                       {u.full_name}
                       {self && (
                         <Badge variant="outline" className="ml-2">
@@ -142,7 +148,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                         </Badge>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">{u.email}</div>
+                    <div className="max-w-56 truncate text-xs text-muted-foreground" title={u.email}>
+                      {u.email}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <RoleSelect userId={u.user_id} name={u.full_name} role={u.role_name} disabled={self} />
@@ -191,7 +199,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
             <AlertDescription>
               Bu günlüğe yalnızca veritabanı trigger&apos;ları (<code>tf_activity_log</code>, SECURITY DEFINER) yazar.
               Uygulamanın bağlandığı <code>ajanda_app</code> rolünün bu tabloda sadece SELECT yetkisi vardır: kayıt
-              ekleyemez, değiştiremez, silemez. Şifre hash&apos;leri günlüğe yazılmaz.
+              ekleyemez, değiştiremez, silemez. Şifre hash&apos;leri günlüğe yazılmaz. Kullanıcıların ajanda içeriği
+              burada gösterilmez; sadece kimin, ne zaman, hangi tabloda işlem yaptığı görünür.
             </AlertDescription>
           </Alert>
           <LogFilters
@@ -219,7 +228,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
               {logRows.map((l) => (
                 <TableRow key={l.log_id} className="align-top">
                   <TableCell className="pl-4 text-muted-foreground tabular-nums">{formatDateTime(l.changed_at)}</TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-40 truncate">
                     {l.full_name ?? <span className="text-muted-foreground italic">sistem / silinmiş</span>}
                   </TableCell>
                   <TableCell>
@@ -231,7 +240,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                   </TableCell>
                   <TableCell className="font-mono text-xs">{l.record_id}</TableCell>
                   <TableCell className="max-w-md pr-4 text-xs whitespace-normal">
-                    <ActivityDetails action={l.action} details={l.details} />
+                    {l.details ? (
+                      <ActivityDetails action={l.action} details={l.details} />
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {l.changed_columns.length > 0 && (
+                          <>
+                            <span className="font-mono">{l.changed_columns.join(", ")}</span> değişti ·{" "}
+                          </>
+                        )}
+                        içerik gizli
+                      </span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

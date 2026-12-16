@@ -26,7 +26,7 @@ export const ROLE_DESCRIPTIONS: Record<RoleName, { summary: string; can: string[
     summary: "Salt okunur kullanıcı: sadece kendisiyle paylaşılan koleksiyonları görüntüler.",
     can: ["Kendisiyle paylaşılan koleksiyonları ve kayıtları görüntüleme", "Profilini ve şifresini yönetme"],
     cannot: [
-      "Koleksiyon oluşturma",
+      "Koleksiyon oluşturma, düzenleme, silme, paylaşma — sahibi olsa bile (fn_assert_not_viewer)",
       "Hiçbir koleksiyona yazma — 'yazma' izni verilse bile (fn_can_write)",
     ],
   },

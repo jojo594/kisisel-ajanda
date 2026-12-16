@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { UserMinus } from "lucide-react";
 import { changeSharePermissionAction, leaveShareAction, unshareAction } from "@/actions/sharing";
 import { PERMISSION_LABELS, type SharePermission } from "@/lib/types";
+import { runAction, settle } from "@/components/items/run-action";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,7 +37,7 @@ export function SharePermissionSelect({
     const prev = value;
     setValue(next);
     startTransition(async () => {
-      const res = await changeSharePermissionAction(collectionId, email, next);
+      const res = await settle(changeSharePermissionAction(collectionId, email, next));
       if (res?.error) {
         setValue(prev);
         toast.error(res.error);
@@ -73,7 +74,7 @@ export function UnshareButton({
 
   function onConfirm() {
     startTransition(async () => {
-      const res = await unshareAction(collectionId, userId);
+      const res = await settle(unshareAction(collectionId, userId));
       if (res?.error) toast.error(res.error);
       else {
         toast.success(`${name} paylaşımdan çıkarıldı`);
@@ -115,8 +116,7 @@ export function LeaveShareButton({ collectionId, collectionName }: { collectionI
   function onConfirm() {
     startTransition(async () => {
       // Başarılı olursa action "/" adresine yönlendirir
-      const res = await leaveShareAction(collectionId);
-      if (res?.error) toast.error(res.error);
+      await runAction(leaveShareAction(collectionId), "Paylaşımdan ayrıldın");
     });
   }
 

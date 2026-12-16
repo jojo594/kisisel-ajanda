@@ -34,7 +34,7 @@ export function AdminTabs({
 
   return (
     <Tabs value={active} onValueChange={onChange}>
-      <TabsList>
+      <TabsList className="max-w-full justify-start overflow-x-auto max-sm:[&_svg]:hidden">
         <TabsTrigger value="kullanicilar">
           <Users /> Kullanıcılar
         </TabsTrigger>

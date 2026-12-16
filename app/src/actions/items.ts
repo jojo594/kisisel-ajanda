@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { call, dbErrorMessage, query, queryOne, transaction } from "@/lib/db";
-import { fromDateTimeLocal } from "@/lib/format";
+import { assertYear, fromDateTimeLocal } from "@/lib/format";
 import { PRIORITY_LABELS, STATUS_LABELS, type ActionState, type FieldType } from "@/lib/types";
 
 /**
@@ -29,6 +29,12 @@ function parseTags(raw: string): string[] {
     .filter(Boolean);
 }
 
+/** VARCHAR sınırları (01_ddl_tables.sql); hangi satırın uzun olduğunu söylemek için burada da bakılır */
+function tooLong(values: string[], max: number, label: string): string | null {
+  const bad = values.find((v) => v.length > max);
+  return bad ? `${label} en fazla ${max} karakter olabilir: “${bad.slice(0, 30)}…”` : null;
+}
+
 type FieldMeta = { field_id: number; name: string; field_type: FieldType; is_required: boolean };
 
 /** Kaydın / koleksiyonun alan tanımları (okuma yetkisi kontrollü) */
@@ -46,7 +52,9 @@ async function fieldsOfCollection(userId: number, collectionId: number) {
 function fieldValueFromForm(fd: FormData, f: FieldMeta): string {
   const key = `field_${f.field_id}`;
   if (f.field_type === "checkbox") return fd.get(key) === "on" ? "true" : "false";
-  return str(fd, key);
+  const value = str(fd, key);
+  if (f.field_type === "date" && value) assertYear(value);
+  return value;
 }
 
 function missingRequired(fd: FormData, fields: FieldMeta[]): string | null {
@@ -79,6 +87,9 @@ export async function createItemAction(
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
+  const tags = parseTags(str(fd, "tags"));
+  const long = tooLong(tags, 50, "Etiket") ?? tooLong(checklist, 300, "Alt adım");
+  if (long) return { error: long };
 
   try {
     // Kayıt + özel alan değerleri tek transaction: bir değer hatalıysa hiçbiri kalmaz
@@ -92,7 +103,7 @@ export async function createItemAction(
           str(fd, "description"),
           priority,
           fromDateTimeLocal(fd.get("due_at")),
-          parseTags(str(fd, "tags")),
+          tags,
           checklist,
         ],
       );
@@ -200,14 +211,17 @@ export async function setFieldValuesAction(itemId: number, _prev: ActionState, f
     if (missing) return { error: missing };
 
     // Boş değer = procedure satırı siler (alanı temizler)
-    for (const f of fields) {
-      await call("CALL sp_set_field_value($1, $2, $3, $4)", [
-        user.user_id,
-        itemId,
-        f.field_id,
-        fieldValueFromForm(fd, f),
-      ]);
-    }
+    // Tek transaction: bir alan hatalıysa hiçbiri kaydedilmez
+    await transaction(async (tx) => {
+      for (const f of fields) {
+        await tx.call("CALL sp_set_field_value($1, $2, $3, $4)", [
+          user.user_id,
+          itemId,
+          f.field_id,
+          fieldValueFromForm(fd, f),
+        ]);
+      }
+    });
   } catch (e) {
     return { error: dbErrorMessage(e) };
   }
@@ -221,8 +235,11 @@ export async function setFieldValuesAction(itemId: number, _prev: ActionState, f
 
 export async function setItemTagsAction(itemId: number, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireUser();
+  const tags = parseTags(str(fd, "tags"));
+  const long = tooLong(tags, 50, "Etiket");
+  if (long) return { error: long };
   try {
-    await call("CALL sp_set_item_tags($1, $2, $3)", [user.user_id, itemId, parseTags(str(fd, "tags"))]);
+    await call("CALL sp_set_item_tags($1, $2, $3)", [user.user_id, itemId, tags]);
   } catch (e) {
     return { error: dbErrorMessage(e) };
   }
@@ -276,9 +293,9 @@ export async function deleteChecklistLineAction(itemId: number, lineNo: number):
 
 export async function addReminderAction(itemId: number, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireUser();
-  const remindAt = fromDateTimeLocal(fd.get("remind_at"));
-  if (!remindAt) return { error: "Hatırlatma zamanı gerekli" };
   try {
+    const remindAt = fromDateTimeLocal(fd.get("remind_at"));
+    if (!remindAt) return { error: "Hatırlatma zamanı gerekli" };
     await call("CALL sp_add_reminder($1, $2, $3, NULL)", [user.user_id, itemId, remindAt]);
   } catch (e) {
     return { error: dbErrorMessage(e) };

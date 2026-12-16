@@ -17,6 +17,7 @@ export async function renameTagAction(_prev: ActionState, formData: FormData): P
   const name = String(formData.get("name") ?? "").trim();
   if (!tagId) return { error: "Geçersiz etiket" };
   if (!name.replace(/^#+/, "").trim()) return { error: "Etiket adı boş olamaz" };
+  if (name.includes(",")) return { error: "Etiket adında virgül olamaz" };
   if (name.length > 50) return { error: "Etiket adı en fazla 50 karakter olabilir" };
 
   try {

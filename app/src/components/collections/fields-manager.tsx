@@ -144,12 +144,19 @@ function SelectOptions({ field }: { field: FieldDef }) {
 
 function EditFieldDialog({ field }: { field: FieldDef }) {
   const [open, setOpen] = useState(false);
+  const [submitted, setSubmitted] = useState(false); // bu açılışta gönderildi mi (eski hata görünmesin)
   const { state, pending, onSubmit, formRef } = useFormAction(updateFieldAction.bind(null, field.field_id), {
     success: "Alan güncellendi",
     onSuccess: () => setOpen(false),
   });
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setSubmitted(false);
+      }}
+    >
       <DialogTrigger render={<Button variant="ghost" size="icon-sm" title="Düzenle" />}>
         <Pencil />
       </DialogTrigger>
@@ -160,8 +167,14 @@ function EditFieldDialog({ field }: { field: FieldDef }) {
             Tip ({FIELD_TYPE_LABELS[field.field_type]}) değiştirilemez; mevcut değerler yeni tiple uyuşmayabilir.
           </DialogDescription>
         </DialogHeader>
-        <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4">
-          {state?.error && (
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            setSubmitted(true);
+            onSubmit(e);
+          }}
+          className="flex flex-col gap-4">
+          {submitted && state?.error && (
             <Alert variant="destructive">
               <AlertDescription>{state.error}</AlertDescription>
             </Alert>

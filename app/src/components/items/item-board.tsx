@@ -20,7 +20,7 @@ export function ItemBoard({ items, canWrite }: { items: ItemRow[]; canWrite: boo
         {COLUMNS.map((col) => {
           const colItems = items.filter((i) => i.status === col.status);
           return (
-            <section key={col.status} className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
+            <section key={col.status} className="flex min-w-0 flex-col gap-2 rounded-xl bg-muted/40 p-3">
               <header className="flex items-center gap-2 px-1 text-sm font-medium">
                 <span className={cn("size-2 rounded-full", col.accent)} />
                 {STATUS_LABELS[col.status]}
@@ -60,7 +60,7 @@ function BoardCard({ item, canWrite }: { item: ItemRow; canWrite: boolean }) {
       <Link
         href={`/kayitlar/${item.item_id}`}
         className={cn(
-          "text-sm font-medium leading-snug hover:underline underline-offset-4",
+          "text-sm font-medium leading-snug wrap-anywhere hover:underline underline-offset-4",
           (item.status === "done" || item.status === "cancelled") && "text-muted-foreground line-through",
         )}
       >

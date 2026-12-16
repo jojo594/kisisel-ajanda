@@ -1,5 +1,6 @@
 import "server-only";
 import { Pool, types, type DatabaseError } from "pg";
+import { InputError } from "@/lib/format";
 
 /**
  * Tek veritabanı bağlantı havuzu. Uygulamadaki TÜM SQL buradan geçer.
@@ -24,9 +25,16 @@ export const pool =
 // Geliştirmede hot-reload her seferinde yeni havuz açmasın
 if (process.env.NODE_ENV !== "production") globalForPg.ajandaPool = pool;
 
+/** PostgreSQL metinde NUL (\0) kabul etmez; elle bozulmuş URL / cookie hata sayfası açmasın diye atılır */
+function clean(params: unknown[]): unknown[] {
+  return params.map((p) =>
+    typeof p === "string" ? p.replaceAll("\0", "") : Array.isArray(p) ? clean(p) : p,
+  );
+}
+
 /** SELECT: tüm satırlar */
 export async function query<T>(text: string, params: unknown[] = []): Promise<T[]> {
-  const res = await pool.query(text, params);
+  const res = await pool.query(text, clean(params));
   return res.rows as T[];
 }
 
@@ -44,7 +52,7 @@ export async function call<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T> {
-  const res = await pool.query(text, params);
+  const res = await pool.query(text, clean(params));
   return (res.rows[0] ?? {}) as T;
 }
 
@@ -61,7 +69,7 @@ export async function transaction<R>(
     await client.query("BEGIN");
     const result = await fn({
       call: async <T,>(text: string, params: unknown[] = []) => {
-        const res = await client.query(text, params);
+        const res = await client.query(text, clean(params));
         return (res.rows[0] ?? {}) as T;
       },
     });
@@ -80,6 +88,7 @@ export async function transaction<R>(
  * Procedure'lar RAISE EXCEPTION ile zaten Türkçe mesaj üretiyor (P0001 / 42501 / 23514).
  */
 export function dbErrorMessage(e: unknown): string {
+  if (e instanceof InputError) return e.message;
   const err = e as Partial<DatabaseError>;
   switch (err.code) {
     case "P0001": // RAISE EXCEPTION
@@ -94,6 +103,8 @@ export function dbErrorMessage(e: unknown): string {
       return "İlişkili kayıt bulunamadı";
     case "23502":
       return "Zorunlu bir alan boş bırakıldı";
+    case "22001": // string_data_right_truncation (VARCHAR sınırı)
+      return "Girilen metin çok uzun";
     case "22P02":
     case "22007":
     case "22008":

@@ -1,6 +1,7 @@
 // Pano, arama ve takvim ekranlarının ortak yardımcıları (tarih anahtarları, yetki)
 import type { CurrentUser } from "@/lib/auth";
 import type { CollectionSummary } from "@/lib/types";
+import { MAX_YEAR, MIN_YEAR } from "@/lib/format";
 
 export const TZ = "Europe/Istanbul";
 
@@ -36,6 +37,7 @@ export function dayDiff(a: string, b: string): number {
 export function isValidDayKey(s: string | undefined): s is string {
   if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const [y, m, d] = s.split("-").map(Number);
+  if (y < MIN_YEAR || y >= MAX_YEAR) return false;
   const dt = new Date(Date.UTC(y, m - 1, d));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }

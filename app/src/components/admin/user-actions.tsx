@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { deleteUserAction, setUserRoleAction } from "@/actions/admin";
 import { ROLE_LABELS, type RoleName } from "@/lib/types";
+import { settle } from "@/components/items/run-action";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,7 +40,7 @@ export function RoleSelect({
     const prev = value;
     setValue(next);
     startTransition(async () => {
-      const res = await setUserRoleAction(userId, next);
+      const res = await settle(setUserRoleAction(userId, next));
       if (res?.error) {
         setValue(prev);
         toast.error(res.error);
@@ -83,7 +84,7 @@ export function DeleteUserButton({
 
   function onConfirm() {
     startTransition(async () => {
-      const res = await deleteUserAction(userId);
+      const res = await settle(deleteUserAction(userId));
       if (res?.error) toast.error(res.error);
       else {
         toast.success(`${name} silindi`);
